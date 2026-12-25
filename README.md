@@ -35,6 +35,9 @@ the speech models and asks for Claude Code's permission. You log out and in once
 You need GNOME 50 or 51 (Fedora 44, Ubuntu 26.04, Arch), PipeWire, Python 3.11+ and Claude Code signed in with a **claude.ai account**. Dictation does
 not work with an API key. `./uninstall.sh` removes it.
 
+On Arch a new Python can arrive before the speech software supports it. If `uv` is installed, the setup assistant uses it
+to fetch the Python it needs. After any upgrade of Python it installs the speech software again.
+
 SkyTux and its GNOME extension come with the app. If you already use SkyTux, both share the extension and the list of
 applications you allowed. The assistant tells you if another version of the extension is installed.
 

@@ -86,7 +86,8 @@ def install_packages():
         if uv:
             # Arch has a new Python months before others do; uv can bring the one that is needed.
             new = int(version or 0) > int(NEWEST.split(".")[1])
-            _run(uv, "venv", "-q", "--clear", "--python", NEWEST if new else "/usr/bin/python3", str(DATA / "venv"))
+            _run("env", "UV_PYTHON_DOWNLOADS=automatic", uv, "venv", "-q", "--clear",
+                 "--python", NEWEST if new else "/usr/bin/python3", str(DATA / "venv"))
         else:
             _run("/usr/bin/python3", "-m", "venv", "--clear", str(DATA / "venv"))
     if uv:
