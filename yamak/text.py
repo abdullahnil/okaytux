@@ -25,10 +25,9 @@ TR = {
     "How to install": "Nasıl kurulur",
     "Claude account": "Claude hesabı",
     "Signed in with claude.ai": "claude.ai ile giriş yapılmış",
-    "Dictation needs a claude.ai account; an API key is not enough":
-        "Dikte için claude.ai hesabı gerekir, API anahtarı yetmez",
-    "Sign in": "Giriş yap",
-    "Included in this app": "Bu uygulamanın içinde",
+    "Dictation needs a claude.ai account. Run “claude” in a terminal and sign in there":
+        "Dikte için claude.ai hesabı gerekir. Terminalde “claude” çalıştırıp giriş yap",
+    "By Yusuf Yontürk, included in this app": "Yusuf Yontürk'ün projesi, uygulamayla birlikte gelir",
     "Packages are missing": "Eksik paketler var",
     "Install": "Kur",
     "Another version than the included one is installed": "Uygulamadakinden farklı bir sürümü kurulu",
@@ -69,13 +68,15 @@ TR = {
         "“Yes, I trust this folder” seçeneğini seç.",
     "Open the question": "Soruyu aç",
     "Permission given": "İzin verildi",
-    "No terminal was found. Run this in one: skytux-voice trust":
-        "Terminal bulunamadı. Bir terminalde şunu çalıştır: skytux-voice trust",
+    "No terminal was found. Run this in one: yamak trust":
+        "Terminal bulunamadı. Bir terminalde şunu çalıştır: yamak trust",
     "Good to know": "Bilmen gerekenler",
     "Only SkyTux's four tools: no files, no terminal, no browser extension":
         "Yalnızca SkyTux'ın dört aracını kullanır; dosya, terminal ve tarayıcı eklentisi yok",
     "SkyTux asks you before each new application, and only a click counts":
         "SkyTux her yeni uygulama için sana sorar ve yalnızca tıklaman geçerlidir",
+    "Claude can make mistakes, so keep an eye on what it does":
+        "Claude hata yapabilir, ne yaptığına göz kulak ol",
     "Whoever is heard can give commands, so switch it off when you do not need it":
         "Sesi duyulan herkes komut verebilir, işin bitince kapat",
     "Speech goes to Anthropic to become text": "Konuşma, yazıya çevrilmek için Anthropic'e gider",
@@ -119,9 +120,17 @@ TR = {
     "Setup": "Kurulum",
     "Run the setup assistant again": "Kurulum sihirbazını yeniden çalıştır",
     "Changes apply the next time you switch it on.": "Değişiklikler bir sonraki açılışta geçerli olur.",
-    "SkyTux, included with changes": "Değişikliklerle içerdiği SkyTux",
+    "Yamak sees and uses your windows through SkyTux, a project by Yusuf Yontürk. It includes a copy with small changes.":
+        "Yamak, pencerelerini Yusuf Yontürk'ün SkyTux projesi sayesinde görür ve kullanır. İçinde SkyTux'ın küçük "
+        "değişiklikler yapılmış bir kopyası vardır.",
+    "Yamak is independent. The author of SkyTux and Anthropic are not responsible for it.":
+        "Yamak bağımsız bir projedir. SkyTux'ın geliştiricisi ve Anthropic bu uygulamadan sorumlu değildir.",
+    "SkyTux on GitHub": "GitHub'da SkyTux",
+    "Seeing and using windows: SkyTux": "Pencereleri görme ve kullanma: SkyTux",
+    "Contributors": "Katkıda bulunanlar",
+    "Hearing and speaking": "Duyma ve konuşma",
     "The voice could not be downloaded": "Ses indirilemedi",
-    "About SkyTux Voice": "SkyTux Voice Hakkında",
+    "About Yamak": "Yamak Hakkında",
     "Talk with Claude Code about your desktop": "Masaüstünü Claude Code ile konuşarak kullan",
 }
 

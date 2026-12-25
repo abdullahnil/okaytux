@@ -14,9 +14,7 @@ import threading
 import time
 from pathlib import Path
 
-import pyte
-
-from .config import DATA
+from .config import DATA, skytux
 
 FOLDER = DATA / "session"
 COLUMNS, ROWS = 160, 50
@@ -24,7 +22,7 @@ HOOKS = ("SessionStart", "UserPromptSubmit", "PreToolUse", "Stop", "StopFailure"
 TRUST = "Trust this folder"
 
 INSTRUCTIONS = """\
-You are a voice assistant on the user's Linux desktop. You hear the user through dictation and your replies are read \
+You are Yamak, a voice assistant on the user's Linux desktop. You hear the user through dictation and your replies are read \
 out by a speech synthesizer, so nobody sees them.
 - Reply in the user's language, in one or two short spoken sentences. No Markdown, lists, code, addresses or emoji.
 - Work on the desktop with the skytux tools only. The user watches the screen, so do not describe what is visible there.
@@ -49,9 +47,8 @@ def find_claude():
 
 def command(settings, hooks, resume=None):
     hook = shlex.join([sys.executable, "-I", str(Path(__file__).with_name("hook.py")), hooks])
-    server = {"command": "/usr/bin/python3", "args": ["-P", "-B", "-m", "skytux"]}
-    if settings["skytux"]:
-        server["env"] = {"PYTHONPATH": str(Path(settings["skytux"]).expanduser())}
+    server = {"command": "/usr/bin/python3", "args": ["-P", "-B", "-m", "skytux"],
+              "env": {"PYTHONPATH": str(skytux(settings))}}
     own = {
         "voice": {"enabled": True, "mode": "tap"},
         "language": settings["language"],
@@ -84,6 +81,8 @@ def environment(microphone):
 
 class Session:
     def __init__(self, settings, microphone, hooks, on_exit, resume=None):
+        import pyte  # not there yet when the window uses this module
+
         arguments = command(settings, hooks, resume)
         env = environment(microphone)
         FOLDER.mkdir(parents=True, exist_ok=True)

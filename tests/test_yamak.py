@@ -2,10 +2,10 @@ import json
 import unittest
 from unittest import mock
 
-from skytux_voice import config, session
-from skytux_voice.assistant import is_stop
-from skytux_voice.ears import BEFORE, STARTS, Splitter
-from skytux_voice.mouth import plain
+from yamak import config, session
+from yamak.assistant import is_stop
+from yamak.ears import BEFORE, STARTS, Splitter
+from yamak.mouth import plain
 
 RULE = "─" * 40
 

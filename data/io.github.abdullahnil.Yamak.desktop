@@ -1,14 +1,14 @@
 [Desktop Entry]
 Type=Application
-Name=SkyTux Voice
+Name=Yamak
 GenericName=Voice Assistant
 GenericName[tr]=Sesli Asistan
 Comment=Talk with Claude Code about your desktop
 Comment[tr]=Masaüstünü Claude Code ile konuşarak kullan
 Exec=@PROGRAM@
-Icon=io.github.abdullahnil.SkyTuxVoice
+Icon=io.github.abdullahnil.Yamak
 Terminal=false
 Categories=Utility;Accessibility;
-Keywords=claude;voice;speech;assistant;skytux;ses;asistan;konuş;
+Keywords=claude;voice;speech;assistant;yamak;skytux;ses;asistan;konuş;
 StartupNotify=true
-StartupWMClass=io.github.abdullahnil.SkyTuxVoice
+StartupWMClass=io.github.abdullahnil.Yamak

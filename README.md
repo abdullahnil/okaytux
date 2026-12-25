@@ -1,13 +1,14 @@
 <img src="docs/logo.png" width="128" align="right" alt="">
 
-# SkyTux Voice
+# Yamak
 
-Talk with Claude Code about your GNOME desktop. A button in the panel switches it on; from then on you just speak.
-Claude works in your windows through [SkyTux](https://github.com/Yusuf-Yonturk/skytux) and answers aloud.
+**You say it, it does it.** An open-source Skydive alternative for Linux that runs Claude Code. A button in the GNOME
+panel switches it on; from then on you just speak. Claude works in your windows and answers aloud.
 
-SkyTux by [Yusuf Yontürk](https://github.com/Yusuf-Yonturk) is what gives Claude eyes and hands. A changed copy of it is
-included here; [vendor/skytux](vendor/skytux/README.md) says what was changed. This app is a project of its own: the
-author of SkyTux does not maintain it, and problems with it belong here.
+*Yamak* is Turkish for an apprentice: the one who lends a hand.
+
+> **Built on [SkyTux](https://github.com/Yusuf-Yonturk/skytux) by Yusuf Yontürk**, which gives Claude its eyes and hands.
+> See [Credits](#credits).
 
 ## How it works
 
@@ -40,7 +41,7 @@ voice. Those for Turkish, Hindi, Indonesian and Korean are not for commercial us
 
 ## Settings
 
-They are in the window. The file is `~/.config/skytux-voice/config.json`. Two can only be changed there: `effort` (`low`),
+They are in the window. The file is `~/.config/yamak/config.json`. Two can only be changed there: `effort` (`low`),
 and `skytux`, the folder of another SkyTux to use instead of the included one.
 
 ## Safety
@@ -51,6 +52,7 @@ and `skytux`, the folder of another SkyTux to use instead of the included one.
   switches it off.
 - Other programs of yours can press the button too, over D-Bus. The panel always shows when it listens.
 - Speech of others in the room goes to Anthropic too while it is on.
+- Claude can make mistakes and misunderstand you. Keep an eye on what it does, and check facts it tells you.
 
 ## Limits
 
@@ -59,10 +61,22 @@ and `skytux`, the folder of another SkyTux to use instead of the included one.
 
 ## Develop
 
-    ~/.local/share/skytux-voice/venv/bin/python -m unittest
+    ~/.local/share/yamak/venv/bin/python -m unittest
 
 `./vendor-skytux.sh FOLDER [REVISION]` takes over a newer SkyTux from a git checkout.
 
+## Credits
+
+- **[SkyTux](https://github.com/Yusuf-Yonturk/skytux)** by Yusuf Yontürk and [its contributors](https://github.com/Yusuf-Yonturk/skytux/graphs/contributors)
+  does all the seeing, clicking and typing, and asks for your permission. Yamak would not exist without it. If you want
+  Claude to use your desktop without the voice, or on KDE Plasma or Hyprland, use SkyTux itself. The copy included here has
+  small changes, listed in [vendor/skytux](vendor/skytux/README.md); two of them are offered back to SkyTux.
+- [Silero VAD](https://github.com/snakers4/silero-vad) hears when someone speaks.
+- [Piper](https://github.com/OHF-Voice/piper1-gpl) and the makers of its voices read the answers out.
+
+Yamak is independent. The author of SkyTux does not maintain it, so please report problems here. It is not affiliated with
+Anthropic or OpenAI either. It starts the Claude Code you installed, unmodified, with your own sign-in, which it never sees.
+
 ## Licence
 
-GPL-3.0-or-later, like SkyTux, which is included, and Piper, which the setup assistant downloads.
+GPL-3.0-or-later, like SkyTux and Piper.

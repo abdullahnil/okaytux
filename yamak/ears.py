@@ -85,7 +85,7 @@ class Relay:
         self._process = subprocess.Popen(
             ["pw-cat", "--playback", "--raw", "--format", "s16", "--rate", str(RATE), "--channels", "1",
              "--latency", "32ms", "--target", "0", "--properties",
-             f'{{ media.class = Audio/Source node.name = "{name}" node.description = "SkyTux Voice" '
+             f'{{ media.class = Audio/Source node.name = "{name}" node.description = "Yamak" '
              'priority.session = 1 priority.driver = 1 }', "-"],
             stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
         # Otherwise two seconds of audio wait in the pipe.
@@ -135,7 +135,7 @@ class Ears:
         target = ["--target", microphone] if microphone else []
         self._process = subprocess.Popen(
             ["pw-record", "--raw", "--format", "s16", "--rate", str(RATE), "--channels", "1", "--latency", "32ms",
-             *target, "--properties", '{ node.name = "skytux-voice-ears" node.description = "SkyTux Voice" }', "-"],
+             *target, "--properties", '{ node.name = "yamak-ears" node.description = "Yamak" }', "-"],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         threading.Thread(target=self._run, daemon=True).start()
 

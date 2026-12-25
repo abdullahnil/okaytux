@@ -14,6 +14,7 @@ SAFETY = (
     ("input-mouse-symbolic", "SkyTux asks you before each new application, and only a click counts"),
     ("audio-input-microphone-symbolic", "Whoever is heard can give commands, so switch it off when you do not need it"),
     ("network-transmit-symbolic", "Speech goes to Anthropic to become text"),
+    ("dialog-warning-symbolic", "Claude can make mistakes, so keep an eye on what it does"),
 )
 
 
@@ -223,7 +224,7 @@ class Wizard(Adw.Bin):
 
         def failed(error):
             self._checking = False
-            print(f"skytux-voice: {error}")
+            print(f"yamak: {error}")
 
         def again():
             if not self._checking:
@@ -261,11 +262,10 @@ class Wizard(Adw.Bin):
         if found["account"]:
             rows["account"].show(True, _("Signed in with claude.ai"))
         else:
-            rows["account"].show(False, _("Dictation needs a claude.ai account; an API key is not enough"),
-                                 _("Sign in") if found["claude"] else None,
-                                 lambda: checks.open_terminal(found["claude"], "auth", "login"))
+            # Signing in stays between the user and Claude Code: this app neither offers it nor sees it.
+            rows["account"].show(False, _("Dictation needs a claude.ai account. Run “claude” in a terminal and sign in there"))
         if found["skytux"]:
-            rows["skytux"].show(True, self.settings["skytux"] or _("Included in this app"))
+            rows["skytux"].show(True, self.settings["skytux"] or _("By Yusuf Yontürk, included in this app"))
         else:
             command = checks.install_packages_command()
             rows["skytux"].show(False, _("Packages are missing") + (f": {' '.join(command)}" if command else ""),
@@ -352,8 +352,8 @@ class Wizard(Adw.Bin):
         page.forward.set_sensitive(given)
 
     def _ask_trust(self):
-        if not checks.open_terminal(parts.REQUIREMENTS.parent / "skytux-voice", "trust"):
-            self._window.toast(_("No terminal was found. Run this in one: skytux-voice trust"))
+        if not checks.open_terminal(parts.REQUIREMENTS.parent / "bin/yamak", "trust"):
+            self._window.toast(_("No terminal was found. Run this in one: yamak trust"))
 
 
 def examples():

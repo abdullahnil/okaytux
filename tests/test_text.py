@@ -2,7 +2,7 @@ import ast
 import unittest
 from pathlib import Path
 
-from skytux_voice import text
+from yamak import text
 
 
 class TranslationTest(unittest.TestCase):

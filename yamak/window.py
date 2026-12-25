@@ -10,8 +10,9 @@ from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 from .text import _
 from .voices import VOICES
 
-VERSION = "0.3.0"
-PANEL = ("org.gnome.Shell", "/io/github/abdullahnil/SkyTuxVoice", "io.github.abdullahnil.SkyTuxVoice")
+VERSION = "0.4.0"
+SKYTUX = "https://github.com/Yusuf-Yonturk/skytux"
+PANEL = ("org.gnome.Shell", "/io/github/abdullahnil/Yamak", "io.github.abdullahnil.Yamak")
 
 STATES = {
     "off": ("audio-input-microphone-symbolic", "Off", "Click to talk"),
@@ -190,7 +191,7 @@ class SettingsPage(Adw.PreferencesPage):
 
 class Window(Adw.ApplicationWindow):
     def __init__(self, app, setup):
-        super().__init__(application=app, title="SkyTux Voice", default_width=560, default_height=720,
+        super().__init__(application=app, title="Yamak", default_width=560, default_height=720,
                          width_request=360, height_request=480)
         self.settings = config.load()
         text.use(self.settings["language"])
@@ -220,7 +221,7 @@ class Window(Adw.ApplicationWindow):
         stack.add_titled_with_icon(self._talk, "talk", _("Talk"), "audio-input-microphone-symbolic")
         stack.add_titled_with_icon(SettingsPage(self), "settings", _("Settings"), "emblem-system-symbolic")
         header = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE))
-        about = Gtk.Button(icon_name="help-about-symbolic", tooltip_text=_("About SkyTux Voice"))
+        about = Gtk.Button(icon_name="help-about-symbolic", tooltip_text=_("About Yamak"))
         about.connect("clicked", lambda _button: self._about())
         header.pack_end(about)
         view = Adw.ToolbarView(content=stack)
@@ -228,11 +229,18 @@ class Window(Adw.ApplicationWindow):
         self._toasts.set_child(view)
 
     def _about(self):
-        about = Adw.AboutDialog(application_name="SkyTux Voice", application_icon=APP, version=VERSION,
-                                developer_name="abdullahnil", comments=_("Talk with Claude Code about your desktop"),
-                                license_type=Gtk.License.GPL_3_0)
-        # The app stands on SkyTux, so its author is named here, and that this copy is not the original.
-        about.add_credit_section(_("SkyTux, included with changes"), ["Yusuf Yontürk https://github.com/Yusuf-Yonturk/skytux"])
+        about = Adw.AboutDialog(application_name="Yamak", application_icon=APP, version=VERSION,
+                                developer_name="abdullahnil", license_type=Gtk.License.GPL_3_0, comments="\n\n".join((
+                                    _("Talk with Claude Code about your desktop"),
+                                    _("Yamak sees and uses your windows through SkyTux, a project by Yusuf Yontürk. "
+                                      "It includes a copy with small changes."),
+                                    _("Yamak is independent. The author of SkyTux and Anthropic are not responsible for it."))))
+        about.add_link(_("SkyTux on GitHub"), SKYTUX)
+        about.add_credit_section(_("Seeing and using windows: SkyTux"),
+                                 [f"Yusuf Yontürk {SKYTUX}", f"{_('Contributors')} {SKYTUX}/graphs/contributors"])
+        about.add_credit_section(_("Hearing and speaking"),
+                                 ["Silero VAD https://github.com/snakers4/silero-vad", "Piper https://github.com/OHF-Voice/piper1-gpl"])
+        about.add_legal_section("SkyTux", "© Yusuf Yontürk", Gtk.License.GPL_3_0, None)
         about.present(self)
 
 
@@ -251,4 +259,4 @@ def main(setup=False):
         return 0
 
     app.connect("command-line", run)
-    return app.run(["skytux-voice", *(["--setup"] if setup else [])])
+    return app.run(["yamak", *(["--setup"] if setup else [])])

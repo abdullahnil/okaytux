@@ -1,9 +1,12 @@
 #!/usr/bin/python3
-"""skytux-voice: the window. skytux-voice listen: what the button in the panel runs."""
+"""yamak: the window. yamak listen: what the button in the panel runs."""
 import os
 import sys
+from pathlib import Path
 
-from skytux_voice.config import DATA
+sys.path[0] = str(Path(__file__).resolve().parent.parent)
+
+from yamak.config import DATA
 
 
 def main():
@@ -14,15 +17,15 @@ def main():
                 print('{"state": "off", "setup": true}', flush=True)
                 return 1
             os.execv(python, [python, "-B", os.path.realpath(__file__), "listen"])
-        from skytux_voice import assistant
+        from yamak import assistant
         return assistant.main()
     if sys.argv[1:] == ["trust"]:
-        from skytux_voice import checks
+        from yamak import checks
         return checks.ask_trust()
     if sys.argv[1:] in ([], ["--setup"]):
-        from skytux_voice import window
+        from yamak import window
         return window.main(sys.argv[1:] == ["--setup"])
-    print("Usage: skytux-voice [--setup]", file=sys.stderr)
+    print("Usage: yamak [--setup]", file=sys.stderr)
     return 2
 
 

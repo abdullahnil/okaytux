@@ -1,7 +1,7 @@
 {
-  "uuid": "skytux-voice@abdullahnil.github.io",
-  "name": "SkyTux Voice",
+  "uuid": "yamak@abdullahnil.github.io",
+  "name": "Yamak",
   "description": "A button in the panel to talk with Claude Code, which works on the desktop through SkyTux.",
   "shell-version": ["50"],
-  "version-name": "0.2.0"
+  "version-name": "0.4.0"
 }

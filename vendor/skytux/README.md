@@ -1,10 +1,10 @@
-# SkyTux, as included in this app
+# SkyTux, as included in Yamak
 
 [SkyTux](https://github.com/Yusuf-Yonturk/skytux) is by **Yusuf Yontürk** and its contributors, under the GNU General
 Public License, version 3 or later. The licence is in [LICENSE](LICENSE).
 
 This is **not** the original. It is commit `760163b` of SkyTux, changed on 2026-12-25 by abdullahnil. Please report
-problems with it to this app, not to SkyTux.
+problems with it to Yamak, not to SkyTux.
 
 What was changed, line by line in [changes.patch](changes.patch):
 

@@ -1,4 +1,4 @@
-"""Run by the button in the panel, as "skytux-voice listen". It listens until its standard input closes, and reports as lines of JSON."""
+"""Run by the button in the panel, as "yamak listen". It listens until its standard input closes, and reports as lines of JSON."""
 import json
 import os
 import queue
@@ -40,8 +40,8 @@ class Assistant:
         self._report = report
         self.events = queue.SimpleQueue()
         self._submitted = threading.Event()
-        self._folder = tempfile.TemporaryDirectory(prefix="skytux-voice-", dir=os.environ.get("XDG_RUNTIME_DIR"))
-        self._memory = Path(os.environ.get("XDG_RUNTIME_DIR") or self._folder.name) / "skytux-voice.last"
+        self._folder = tempfile.TemporaryDirectory(prefix="yamak-", dir=os.environ.get("XDG_RUNTIME_DIR"))
+        self._memory = Path(os.environ.get("XDG_RUNTIME_DIR") or self._folder.name) / "yamak.last"
         self._session = self._relay = self._ears = self._mouth = None
         self._id = None
         self._state = None
@@ -100,7 +100,7 @@ class Assistant:
         from .mouth import Mouth
 
         hooks = self._serve_hooks()
-        name = f"skytux-voice-{os.getpid()}"
+        name = f"yamak-{os.getpid()}"
         self._relay = Relay(name, lambda: self.events.put(("delivered", None)))
         voice = VOICES.get(self.settings["language"]) if self.settings["speak"] else None
         self._mouth = Mouth(voice and voice.name)

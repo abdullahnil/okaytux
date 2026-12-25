@@ -37,7 +37,7 @@ class Mouth:
                 return
             self._process = subprocess.Popen(
                 ["pw-cat", "--playback", "--raw", "--format", "s16", "--rate", str(self._voice.config.sample_rate),
-                 "--channels", "1", "--properties", '{ node.name = "skytux-voice-mouth" media.role = Communication }', "-"],
+                 "--channels", "1", "--properties", '{ node.name = "yamak-mouth" media.role = Communication }', "-"],
                 stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
         try:
             for chunk in self._voice.synthesize(text):
