@@ -45,6 +45,7 @@ export class Screen {
         this._layer = new Layer({reactive: false});
         global.stage.add_child(this._layer);
         this._tracker = global.backend.get_cursor_tracker();
+        this._seat = global.stage.context.get_backend().get_default_seat();
         this._working = this._virtual = this._held = this._broken = this._brief = false;
         this._pointerTimer = new Timer();
         this._checkTimer = new Timer();
@@ -121,6 +122,8 @@ export class Screen {
         this._held = true;
         this._layer.seen = false;
         this._pointer.show();
+        // Without a visible pointer GNOME takes the mouse away from the windows, and clicks would get lost.
+        this._seat.inhibit_unfocus();
         this._tracker.inhibit_cursor_visibility();
         // Never leave the user without a pointer, should GNOME paint in a way this does not know.
         this._checkTimer.start(400, () => {
@@ -138,6 +141,7 @@ export class Screen {
         this._held = false;
         this._pointer.hide();
         this._tracker.uninhibit_cursor_visibility();
+        this._seat.uninhibit_unfocus();
         if (this._brief)
             this.hush();
     }

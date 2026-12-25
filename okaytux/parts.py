@@ -11,6 +11,7 @@ from .voices import ADDRESS
 
 PYTHON = DATA / "venv/bin/python"
 REQUIREMENTS = Path(__file__).parent.parent / "requirements.txt"
+NEWEST = "3.14"  # the newest Python that everything in the requirements is known to have packages for
 INSTALLED = DATA / "venv/requirements.txt"  # a copy, written when everything in it is installed
 DETECTOR = DATA / "silero_vad.onnx"
 DETECTOR_ADDRESS = "https://github.com/snakers4/silero-vad/raw/v6.0/src/silero_vad/data/silero_vad.onnx"
@@ -25,9 +26,14 @@ def voice_file(voice):
     return DATA / "voices" / f"{voice.name}.onnx"
 
 
+def _fits():
+    """Whether the packages belong to the Python they are used with. A system upgrade may have brought another one."""
+    return PYTHON.exists() and (DATA / "venv/lib" / PYTHON.resolve().name).is_dir()
+
+
 def packages_ready():
     try:
-        return PYTHON.exists() and INSTALLED.read_bytes() == REQUIREMENTS.read_bytes()
+        return _fits() and INSTALLED.read_bytes() == REQUIREMENTS.read_bytes()
     except OSError:
         return False
 
@@ -74,11 +80,15 @@ def install_packages():
         return
     DATA.mkdir(parents=True, exist_ok=True)
     uv = shutil.which("uv")
-    if not PYTHON.exists():
+    if not _fits():
+        version = subprocess.run(["/usr/bin/python3", "-c", "import sys; print(sys.version_info[1])"],
+                                 capture_output=True, text=True).stdout
         if uv:
-            _run(uv, "venv", "-q", "--allow-existing", "--python", "/usr/bin/python3", str(DATA / "venv"))
+            # Arch has a new Python months before others do; uv can bring the one that is needed.
+            new = int(version or 0) > int(NEWEST.split(".")[1])
+            _run(uv, "venv", "-q", "--clear", "--python", NEWEST if new else "/usr/bin/python3", str(DATA / "venv"))
         else:
-            _run("/usr/bin/python3", "-m", "venv", str(DATA / "venv"))
+            _run("/usr/bin/python3", "-m", "venv", "--clear", str(DATA / "venv"))
     if uv:
         _run(uv, "pip", "install", "-q", "--python", str(PYTHON), "-r", str(REQUIREMENTS))
     else:

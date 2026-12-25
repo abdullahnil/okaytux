@@ -18,8 +18,8 @@ TR = {
     "This desktop is not supported": "Bu masaüstü desteklenmiyor",
     "Sound": "Ses",
     "PipeWire is there": "PipeWire hazır",
-    "Install the package pipewire-utils (Fedora) or pipewire-bin (Ubuntu)":
-        "pipewire-utils (Fedora) ya da pipewire-bin (Ubuntu) paketini kur",
+    "Install the package pipewire-utils (Fedora), pipewire-bin (Ubuntu) or pipewire-audio (Arch)":
+        "pipewire-utils (Fedora), pipewire-bin (Ubuntu) ya da pipewire-audio (Arch) paketini kur",
     "Installed": "Kurulu",
     "Not installed": "Kurulu değil",
     "How to install": "Nasıl kurulur",

@@ -32,7 +32,7 @@ the speech models and asks for Claude Code's permission. You log out and in once
 
 <img src="docs/setup.png" width="280" alt="The setup assistant"> <img src="docs/window.png" width="280" alt="The window with a conversation">
 
-You need GNOME 50, PipeWire, Python 3.11+ and Claude Code signed in with a **claude.ai account**. Dictation does
+You need GNOME 50 or 51 (Fedora 44, Ubuntu 26.04, Arch), PipeWire, Python 3.11+ and Claude Code signed in with a **claude.ai account**. Dictation does
 not work with an API key. `./uninstall.sh` removes it.
 
 SkyTux and its GNOME extension come with the app. If you already use SkyTux, both share the extension and the list of

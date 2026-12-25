@@ -14,6 +14,7 @@ from .session import FOLDER, NotReady, find_claude
 OURS = "okaytux@abdullahnil.github.io"
 SKYTUX = "skytux@yusuf-yonturk.github.io"
 CLAUDE_FILE = Path.home() / ".claude.json"
+VERSIONS = (50, 51)  # of GNOME; the same as in both extensions
 SHELL = ("org.gnome.Shell", "/org/gnome/Shell")
 NEEDED = """
 import gi
@@ -27,6 +28,7 @@ raise SystemExit(not all(map(Gst.ElementFactory.find, ("pipewiresrc", "appsink")
 PACKAGES = {
     "dnf": "python3-gobject python3-pillow gtk3 gstreamer1-plugins-base pipewire-gstreamer",
     "apt": "python3-gi python3-pil gir1.2-gtk-3.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-base gstreamer1.0-pipewire",
+    "pacman": "python-gobject python-pillow gtk3 gst-plugins-base-libs gst-plugin-pipewire",
 }
 
 
@@ -90,7 +92,7 @@ def install_packages_command():
     """What installs SkyTux's packages here, or None on a system that is not known."""
     for tool, packages in PACKAGES.items():
         if shutil.which(tool):
-            return ["sudo", tool, "install", *packages.split()]
+            return ["sudo", tool, *(["-S", "--needed"] if tool == "pacman" else ["install"]), *packages.split()]
     return None
 
 

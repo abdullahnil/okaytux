@@ -6,14 +6,14 @@ from pathlib import Path
 
 sys.path[0] = str(Path(__file__).resolve().parent.parent)
 
-from okaytux.config import DATA
+from okaytux.parts import PYTHON, packages_ready
 
 
 def main():
     if sys.argv[1:] == ["listen"]:
-        python = str(DATA / "venv/bin/python")
+        python = str(PYTHON)
         if sys.executable != python:
-            if not os.path.exists(python):
+            if not packages_ready():
                 print('{"state": "off", "setup": true}', flush=True)
                 return 1
             os.execv(python, [python, "-B", os.path.realpath(__file__), "listen"])

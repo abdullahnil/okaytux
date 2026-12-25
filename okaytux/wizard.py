@@ -101,7 +101,7 @@ class Wizard(Adw.Bin):
     def _needs(self):
         group = Adw.PreferencesGroup()
         self._rows = {}
-        for name, title in (("desktop", "GNOME 50"), ("sound", _("Sound")), ("claude", "Claude Code"),
+        for name, title in (("desktop", "GNOME 50, 51"), ("sound", _("Sound")), ("claude", "Claude Code"),
                             ("account", _("Claude account")), ("skytux", "SkyTux"),
                             ("extension", _("SkyTux extension"))):
             self._rows[name] = CheckRow(title)
@@ -250,10 +250,10 @@ class Wizard(Adw.Bin):
     def _show_needs(self, page, found):
         rows = self._rows
         version = found["desktop"]
-        rows["desktop"].show(bool(version and version >= 50), _("Version {n} is running").format(n=version) if version
+        rows["desktop"].show(bool(version and version in checks.VERSIONS), _("Version {n} is running").format(n=version) if version
                              else _("This desktop is not supported"))
         rows["sound"].show(found["sound"], _("PipeWire is there") if found["sound"] else
-                           _("Install the package pipewire-utils (Fedora) or pipewire-bin (Ubuntu)"))
+                           _("Install the package pipewire-utils (Fedora), pipewire-bin (Ubuntu) or pipewire-audio (Arch)"))
         if found["claude"]:
             rows["claude"].show(True, _("Installed"))
         else:
@@ -280,7 +280,7 @@ class Wizard(Adw.Bin):
         else:
             rows["extension"].show(False, _("Not installed") if state == "missing" else _("Switched off"), _("Switch on"),
                                    lambda: self._install_skytux_extension(state))
-        page.forward.set_sensitive(bool(version and version >= 50 and found["sound"] and found["claude"]
+        page.forward.set_sensitive(bool(version and version in checks.VERSIONS and found["sound"] and found["claude"]
                                         and found["account"] and found["skytux"] and there))
 
     def _open(self, address):

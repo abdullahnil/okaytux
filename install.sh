@@ -9,6 +9,7 @@ name=io.github.abdullahnil.OkayTux
     echo "GTK 4 and libadwaita for Python are missing."
     echo "Fedora: sudo dnf install gtk4 libadwaita python3-gobject python3-pillow gtk3 gstreamer1-plugins-base pipewire-gstreamer"
     echo "Ubuntu: sudo apt install gir1.2-gtk-4.0 gir1.2-adw-1 python3-venv python3-gi python3-pil gir1.2-gtk-3.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-base gstreamer1.0-pipewire"
+    echo "Arch:   sudo pacman -S --needed gtk4 libadwaita python-gobject python-pillow gtk3 gst-plugins-base-libs gst-plugin-pipewire"
     exit 1
 } >&2
 
