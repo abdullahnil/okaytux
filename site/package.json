@@ -1,0 +1,8 @@
+{
+  "name": "okaytux-site",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "cf": "^1.2.0"
+  }
+}

@@ -2,3 +2,6 @@ __pycache__/
 *.part
 /build/
 *.egg-info/
+/_site/
+node_modules/
+/site/.cloudflare/

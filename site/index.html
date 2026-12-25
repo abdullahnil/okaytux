@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="tr" data-published="{{PUBLISHED}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OkayTux: sen söyle, o yapsın</title>
+<meta name="description" content="GNOME'un üst çubuğunda oturan sesli yardımcı. Sen konuşursun, Claude pencerelerini kullanır ve sesli yanıt verir. Özgür yazılım.">
+<meta property="og:title" content="OkayTux">
+<meta property="og:description" content="You say it, it does it. A voice assistant for the GNOME desktop.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#16131d">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script>
+try { const t = localStorage.getItem("okaytux-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">İçeriğe geç</a>
+
+<header class="panel">
+  <button class="panel-tux" id="navTux" aria-haspopup="true" aria-expanded="false" aria-controls="navMenu">
+    <canvas data-tux="nav" width="66" height="44"></canvas><span class="sr" data-i18n="nav.tux">Pengueni aç, bu sayfayı kullansın</span>
+  </button>
+  <a class="brand" href="#main">OkayTux</a>
+  <span class="panel-state" id="navState" aria-hidden="true"></span>
+  <nav aria-label="Site">
+    <a href="#sayfa" data-i18n="nav.demos">Demolar</a>
+    <a href="#guven" data-i18n="nav.safety">Güvenlik</a>
+    <a href="#kurulum" data-i18n="nav.install">Kurulum</a>
+    <a href="#sss" data-i18n="nav.faq">Sorular</a>
+  </nav>
+  <div class="panel-tools">
+    <a class="home" href="https://abdullahnil.com">abdullahnil.com</a>
+    <a class="git when-out" href="https://github.com/abdullahnil/okaytux">GitHub</a>
+    <button id="langBtn" aria-label="Switch to English">EN</button>
+    <button id="themeBtn" aria-label="Koyu temaya geç">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg>
+    </button>
+  </div>
+  <div class="popover" id="navMenu" hidden>
+    <p data-i18n="nav.menu">Bu sayfada ne yapayım?</p>
+    <div data-page-commands></div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-head">
+      <h1 data-i18n="hero.title">Sen söyle, o yapsın.</h1>
+      <p class="lead" data-i18n="hero.lead">OkayTux, GNOME'un üst çubuğunda oturan bir penguen. Ona tıkla ya da Ctrl+Alt+O'ya bas, sonra normal konuş. Claude pencerelerini senin yerine kullanır ve sesli yanıt verir.</p>
+      <div class="ask">
+        <p id="askLabel" data-i18n="hero.ask">Ondan bir şey iste:</p>
+        <div class="chips" id="deskCommands" role="group" aria-labelledby="askLabel"></div>
+      </div>
+      <canvas class="peek" data-tux="desk" width="588" height="396" aria-hidden="true"></canvas>
+    </div>
+
+    <div class="desk" id="desk" data-place="right">
+      <div class="bar">
+        <span class="b-left"><i class="acts" aria-hidden="true"></i></span>
+        <span class="b-clock" id="clock"></span>
+        <span class="b-right"><svg viewBox="0 0 46 16" width="46" height="16" aria-hidden="true" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M2 6.500a9 9 0 0 1 12 0M4.500 9.500a5 5 0 0 1 7 0"/><circle cx="8" cy="12.500" r=".8" fill="#fff"/><path d="M20 6v4h2.500L26 13V3l-3.500 3zM29 5.500a4 4 0 0 1 0 5"/><path d="M41 2.500v5M38 4.300a5 5 0 1 0 6 0"/></svg></span>
+        <button class="b-tux" id="deskTux" data-i18n-aria="desk.tux" aria-label="Pengueni başlat ya da durdur"><canvas data-tux="desk" width="66" height="44"></canvas></button>
+      </div>
+
+      <div class="win files" id="winFiles" hidden>
+        <div class="head"><b data-i18n="files.name">Dosyalar</b><i class="x" aria-hidden="true"></i></div>
+        <div class="files-body">
+          <div class="side">
+            <button data-folder="home" class="on" data-i18n="files.home">Ev</button>
+            <button data-folder="docs" data-i18n="files.docs">Belgeler</button>
+            <button data-folder="down" id="fDown" data-i18n="files.down">İndirilenler</button>
+            <button data-folder="pics" data-i18n="files.pics">Resimler</button>
+          </div>
+          <div class="list">
+            <div class="row top"><button id="fName" data-i18n="files.colname">Ad</button><button id="fSize" data-i18n="files.colsize">Boyut</button></div>
+            <div id="fRows"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="win web" id="winWeb" hidden>
+        <div class="head"><b data-i18n="web.name">Tarayıcı</b><span class="address" id="webAddress"></span><i class="x" aria-hidden="true"></i></div>
+        <div class="web-body" id="webBody"></div>
+      </div>
+
+      <div class="win paint" id="winPaint" hidden>
+        <div class="head"><b data-i18n="paint.name">Çizim</b><button class="mini" id="paintClear" data-i18n="paint.clear">Temizle</button><i class="x" aria-hidden="true"></i></div>
+        <canvas id="paper" width="1120" height="640"></canvas>
+      </div>
+
+      <div class="win note" id="winNote" hidden>
+        <div class="head"><b data-i18n="note.name">Notlar</b><i class="x" aria-hidden="true"></i></div>
+        <div class="note-body" id="noteBody"></div>
+      </div>
+
+      <p class="osd" id="deskOsd" hidden></p>
+      <div class="bubble" id="deskBubble" hidden><canvas width="66" height="44" data-tux="desk"></canvas><span></span></div>
+      <canvas class="hand" id="deskHand" width="150" height="138" hidden></canvas>
+    </div>
+
+    <div class="under">
+      <div class="talk" aria-live="polite">
+        <p class="you" id="talkYou"></p>
+        <p class="it" id="talkIt" data-i18n="hero.idle">Uyuyor. Uyandırmak için bir cümle seç ya da pengueni tıkla.</p>
+      </div>
+      <div class="switch" role="group" data-i18n-aria="hero.mode" aria-label="Yanıt biçimi">
+        <button data-mode="voice" aria-pressed="true" data-i18n="mode.voice">Sesli yanıt</button>
+        <button data-mode="silent" aria-pressed="false" data-i18n="mode.silent">Sessiz mod</button>
+      </div>
+    </div>
+    <p class="note-line" data-i18n="hero.note">Bu bir canlandırma: mikrofonunu dinlemez, masaüstü de gerçek değildir. Penguenin çizimi ve yanıtları okuyan ses uygulamanın kendisinden. O çalışırken fareni masaüstünde oynatırsan durur, gerçekte de öyle.</p>
+  </div>
+</section>
+
+<section class="page-demo" id="sayfa">
+  <div class="wrap split">
+    <div>
+      <h2 data-i18n="page.title">Bu sayfayı da kullanabilir</h2>
+      <p data-i18n="page.text">Bir istek seç. İmleç turuncuya döner ve düğmelere senin yerine o basar. Fareni oynattığın an imlecini geri alırsın, Claude durur.</p>
+    </div>
+    <div>
+      <div class="asks" data-page-commands></div>
+      <p class="small" data-i18n="page.stop">Esc de durdurur. Uygulamada “dur”, “iptal” ya da “stop” demen yeter.</p>
+    </div>
+    <canvas class="big-hand" id="bigHand" width="600" height="552" role="img" data-i18n-aria="page.pic" aria-label="Turuncu ve siyah ok, yanında kulaklıklı penguen"></canvas>
+  </div>
+</section>
+
+<section class="faces" id="penguen">
+  <div class="wrap">
+    <h2 data-i18n="faces.title">Ne yaptığı yüzünden belli</h2>
+    <p class="narrow" data-i18n="faces.text">Üst çubuktaki penguen her durumda başka bakar. Uyurken üstüne gelirsen gözlerini aralar.</p>
+    <canvas class="face" id="face" data-tux="face" width="1176" height="792" role="img" data-i18n-aria="faces.pic" aria-label="Penguenin büyük hali"></canvas>
+    <p class="face-says" id="faceSays" aria-live="polite"></p>
+    <div class="face-buttons" id="faceButtons" role="group" data-i18n-aria="faces.group" aria-label="Durumlar"></div>
+    <div class="face-voice">
+      <label><span data-i18n="faces.loud">Sesinin yüksekliği</span><input type="range" id="loud" min="0" max="100" value="55"></label>
+      <button class="quiet" id="micBtn" data-i18n="faces.mic">Kendi sesimle dene</button>
+    </div>
+    <p class="small" id="micNote" data-i18n="faces.micnote">Mikrofonu açarsan yalnız sesinin yüksekliği ölçülür. Kaydedilmez, tarayıcından çıkmaz.</p>
+  </div>
+</section>
+
+<section class="silent" id="sessiz">
+  <div class="wrap split">
+    <div>
+      <h2 data-i18n="silent.title">Hoparlör kapalıysa yazar</h2>
+      <p data-i18n="silent.text">Sessiz modda hiçbir şey sesli okunmaz. Söylediğin, Claude'un o an yaptığı ve yanıtı imlecinin yanında yazıyla görünür. Penguenin sağ tık menüsünden, konuşmanın ortasında bile açılır.</p>
+      <button class="quiet" id="sampleBtn"><span data-i18n="silent.sample">Sesli hali nasıl, dinle</span></button>
+    </div>
+    <div class="arena" id="arena" tabindex="0" data-i18n-aria="silent.arena" aria-label="Sessiz mod gösterimi">
+      <p id="arenaHint" data-i18n="silent.hint">Fareni burada gezdir ya da dokun</p>
+      <div class="bubble" id="arenaBubble" hidden><canvas width="66" height="44" data-tux="arena"></canvas><span></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="yours" id="yerlesim">
+  <div class="wrap">
+    <h2 data-i18n="yours.title">Yerini ve tuşunu sen seçersin</h2>
+    <div class="strip" id="strip" data-place="right" aria-hidden="true">
+      <span class="b-left"><i class="acts"></i></span>
+      <span class="b-clock" data-clock></span>
+      <span class="b-right"><svg viewBox="0 0 46 16" width="46" height="16" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M2 6.500a9 9 0 0 1 12 0M4.500 9.500a5 5 0 0 1 7 0"/><circle cx="8" cy="12.500" r=".8" fill="#fff"/><path d="M20 6v4h2.500L26 13V3l-3.500 3zM29 5.500a4 4 0 0 1 0 5"/><path d="M41 2.500v5M38 4.300a5 5 0 1 0 6 0"/></svg></span>
+      <span class="b-tux"><canvas data-tux="strip" width="66" height="44"></canvas></span>
+    </div>
+    <div class="split even">
+      <div>
+        <h3 data-i18n="yours.place">Üst çubuktaki yeri</h3>
+        <div class="switch wide" id="places" role="group" data-i18n-aria="yours.place" aria-label="Üst çubuktaki yeri">
+          <button data-place="farleft" data-i18n="place.1">En sol</button>
+          <button data-place="left" data-i18n="place.2">Sol</button>
+          <button data-place="right" data-i18n="place.3" aria-pressed="true">Sağ</button>
+          <button data-place="farright" data-i18n="place.4">En sağ</button>
+        </div>
+      </div>
+      <div>
+        <h3 data-i18n="yours.key">Klavye kısayolu</h3>
+        <button class="keys" id="keysBtn"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>O</kbd></button>
+        <p class="small" id="keysNote" aria-live="polite" data-i18n="yours.keynote">Değiştirmek için tıkla, sonra yeni tuşlara bas. Kısayol bu sayfada da çalışır.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="perm" id="guven">
+  <div class="wrap split">
+    <div>
+      <h2 data-i18n="perm.title">İzni yalnız tıklaman verir</h2>
+      <p data-i18n="perm.text">Claude izin vermediğin bir uygulamayı kullanmak isterse SkyTux bu pencereyi açar. Ses bu soruyu yanıtlayamaz: ne seninki, ne de bir videonunki. İzinleri ayarlardan önceden verebilir ya da geri alabilirsin; parola yöneticilerine izin verilemez.</p>
+      <div class="switch wide" id="permApps" role="group" data-i18n-aria="perm.apps" aria-label="Uygulama seç">
+        <button data-app="plain" aria-pressed="true" data-i18n="perm.a1">Tarayıcı</button>
+        <button data-app="risky" id="permRisky" aria-pressed="false" data-i18n="perm.a2">Terminal</button>
+        <button data-app="never" aria-pressed="false" data-i18n="perm.a3">Parola yöneticisi</button>
+      </div>
+      <button class="quiet" id="permVoice" data-i18n="perm.voice">“Evet, izin ver” de</button>
+      <p class="verdict" id="permVerdict" aria-live="polite"></p>
+    </div>
+    <div class="perm-stage"><div class="gtk" id="gtk" role="group" aria-labelledby="gtkTitle"></div></div>
+  </div>
+</section>
+
+<section class="flow" id="ne-cikar">
+  <div class="wrap">
+    <h2 data-i18n="flow.title">Bilgisayarından ne çıkar?</h2>
+    <p class="narrow" data-i18n="flow.text">Bir ses seç ve nereye kadar gittiğini izle.</p>
+    <div class="chips dark" id="flowButtons" role="group" data-i18n-aria="flow.title" aria-label="Bilgisayarından ne çıkar?"></div>
+    <div class="map" id="map">
+      <div class="zone pc"><h3 data-i18n="flow.pc">Senin bilgisayarın</h3></div>
+      <div class="zone cloud"><h3 data-i18n="flow.cloud">Anthropic</h3></div>
+      <div class="stop" data-stop="mic"><b data-i18n="flow.mic">Mikrofon</b><span data-i18n="flow.mic2">yalnız sen açınca</span></div>
+      <div class="stop" data-stop="vad"><b data-i18n="flow.vad">Konuşma bulucu</b><span>Silero VAD</span></div>
+      <div class="stop" data-stop="stt"><b data-i18n="flow.stt">Yazıya dökme</b><span data-i18n="flow.stt2">Claude Code'un kendi diktesi</span></div>
+      <div class="stop" data-stop="llm"><b>Claude</b><span data-i18n="flow.llm2">ne yapacağına karar verir</span></div>
+      <div class="stop" data-stop="sky"><b>SkyTux</b><span data-i18n="flow.sky2">izin sorar, fare ve klavyeyi kullanır</span></div>
+      <div class="stop" data-stop="tts"><b data-i18n="flow.tts">Seslendirme</b><span>Piper</span></div>
+      <i class="packet" id="packet" hidden></i>
+    </div>
+    <p class="flow-says" id="flowSays" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="langs" id="diller">
+  <div class="wrap">
+    <h2 data-i18n="langs.title">20 dilde anlar, 19'unda sesli yanıtlar</h2>
+    <p class="lang-list" id="langList"></p>
+    <p class="lang-says" id="langSays" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="install" id="kurulum">
+  <div class="wrap">
+    <h2 data-i18n="inst.title">Kurulum</h2>
+    <p class="notice when-not" data-i18n="inst.not">OkayTux henüz yayımlanmadı. Aşağıdaki komutlar kaynak kodu açıldığında çalışacak.</p>
+    <p class="notice when-out" data-i18n="inst.early">Bu erken bir sürüm ({{VERSION}}). Hazır paketi yok, kaynak koddan kurulur. Sorun çıkarsa <a href="https://github.com/abdullahnil/okaytux/issues">GitHub'da bildir</a>.</p>
+    <div class="split even">
+      <ol>
+        <li><b data-i18n="inst.s1">Claude Code'a gir.</b> <span data-i18n="inst.s1t">claude.ai hesabınla oturum aç. Dikte API anahtarıyla çalışmaz.</span></li>
+        <li><b data-i18n="inst.s2">Komutları çalıştır.</b> <span data-i18n="inst.s2t">Dağıtımını seç, terminale yapıştır.</span></li>
+        <li><b data-i18n="inst.s3">Yardımcıyı izle.</b> <span data-i18n="inst.s3t">Eksikleri denetler, dili, sesi ve mikrofonu sorar, ses modellerini indirir. Claude'un hangi uygulamaları kullanabileceğini de burada seçersin.</span></li>
+        <li><b data-i18n="inst.s4">Oturumunu bir kez kapatıp aç.</b> <span data-i18n="inst.s4t">Penguen üst çubuğa yerleşir.</span></li>
+      </ol>
+      <div>
+        <div class="term">
+          <div class="term-head" id="distros" role="group" data-i18n-aria="inst.distro" aria-label="Dağıtım">
+            <button data-distro="fedora" aria-pressed="true">Fedora 44</button>
+            <button data-distro="ubuntu" id="distroUbuntu" aria-pressed="false">Ubuntu 26.04</button>
+            <button data-distro="arch" aria-pressed="false">Arch</button>
+          </div>
+          <pre tabindex="0"><code id="commands"></code></pre>
+          <button class="copy" id="copyBtn" data-i18n="inst.copy">Kopyala</button>
+        </div>
+        <p class="small" data-i18n="inst.need">GNOME 50 ya da 51, PipeWire ve Python 3.11 ya da yenisi gerekir. Ekran kartı gerekmez. ./uninstall.sh kaldırır.</p>
+      </div>
+    </div>
+    <div class="shots">
+      <figure><img src="setup.png" width="280" height="360" loading="lazy" alt=""><figcaption data-i18n="inst.pic1">Kurulum yardımcısı</figcaption></figure>
+      <figure><img src="window.png" width="280" height="360" loading="lazy" alt=""><figcaption data-i18n="inst.pic2">Konuşmanın yazıyla izlendiği pencere</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="faq" id="sss">
+  <div class="wrap split">
+    <h2 data-i18n="faq.title">Sorular</h2>
+    <div>
+      <details><summary data-i18n="q1">Adını söyleyince uyanır mı?</summary><p data-i18n="a1">Hayır. Penguene tıklayınca ya da kısayola basınca dinlemeye başlar, yine öyle kapanır. Beş dakika kullanmazsan ve ekran kilitlenince kendisi kapanır.</p></details>
+      <details><summary data-i18n="q2">Ücretli mi?</summary><p data-i18n="a2">OkayTux ücretsiz ve özgür yazılım (GPL-3.0 ya da sonrası). Kendi Claude hesabınla çalışır, kullanımın o hesabın sınırlarına sayılır.</p></details>
+      <details><summary data-i18n="q3">Odadaki başkası ya da bir video komut verebilir mi?</summary><p data-i18n="a3">Evet. Açıkken kimi duyarsa onu dinler ve o ses de Anthropic'e gider. İşin bitince kapat. Yeni bir uygulama için izni yine de yalnız senin tıklaman verir.</p></details>
+      <details><summary data-i18n="q4">Dosyalarımı okuyabilir, komut çalıştırabilir mi?</summary><p data-i18n="a4">Claude'a yalnız SkyTux'ın dört aracı verilir: pencereleri listeleme, pencereye bakma, uygulama açma, fare ile klavye. Kabuk, dosya ve eklenti araçları kapalıdır. Terminale ya da dosya yöneticisine izin verirsen orada senin yapabildiğini yapar.</p></details>
+      <details><summary data-i18n="q5">Yanılırsa?</summary><p data-i18n="a5">Yanılabilir ve seni yanlış anlayabilir. Yaptığını izle, söylediği bilgileri denetle. Durdurmak için fareni oynat, “dur” de ya da pengueni tıkla.</p></details>
+      <details><summary data-i18n="q6">KDE ya da Hyprland'de çalışır mı?</summary><p data-i18n="a6">Şimdilik hayır, yalnız GNOME 50 ve 51. Claude'un masaüstünü sessiz kullanmasını istiyorsan <a href="https://github.com/Yusuf-Yonturk/skytux">SkyTux</a> KDE Plasma ve Hyprland'i destekler.</p></details>
+      <details><summary data-i18n="q7">Bluetooth kulaklıkla ses neden kötüleşiyor?</summary><p data-i18n="a7">Kulaklığın mikrofonu açılınca Bluetooth ses kalitesini düşürür. Ayarlardan bilgisayarın kendi mikrofonunu seç.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="thanks">
+  <div class="wrap">
+    <h2 data-i18n="cred.title">Gözü ve eli SkyTux</h2>
+    <p class="narrow" data-i18n="cred.text">Görmeyi, tıklamayı, yazmayı ve izin sormayı <a href="https://github.com/Yusuf-Yonturk/skytux">SkyTux</a> yapar. Onu Yusuf Yontürk ve katkıcıları yazdı; OkayTux içinde küçük değişikliklerle bir kopyası var. O olmasa OkayTux da olmazdı. Konuşmayı <a href="https://github.com/snakers4/silero-vad">Silero VAD</a> bulur, yanıtları <a href="https://github.com/OHF-Voice/piper1-gpl">Piper</a> okur.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><span data-i18n="foot.made">OkayTux {{VERSION}}, abdullahnil yapımı. GPL-3.0 ya da sonrası.</span></p>
+    <p class="links">
+      <a class="when-out" href="https://github.com/abdullahnil/okaytux">GitHub</a>
+      <a href="https://tunelux.abdullahnil.com">Tunelux</a>
+      <a href="https://drivux.abdullahnil.com">Drivux</a>
+      <a href="https://abdullahnil.com">abdullahnil.com</a>
+    </p>
+    <p class="small" data-i18n="foot.disc">OkayTux bağımsız bir projedir. SkyTux'ın geliştiricisi onu bakıma almaz. Anthropic ile bağlantısı yoktur ve onun onayını taşımaz. Kurduğun Claude Code'u değiştirmeden, senin oturumunla başlatır; oturum bilgini görmez.</p>
+    <p class="small" data-i18n="foot.voice">Bu sayfadaki Türkçe ses Piper'ın dfki sesidir (CC BY-NC-SA 4.0), İngilizce ses LJSpeech'tir (kamu malı). Yazı tipleri Gabarito ve Atkinson Hyperlegible (SIL OFL 1.1). Sayfa çerez kullanmaz, kimseye istek göndermez.</p>
+  </div>
+</footer>
+
+<canvas class="hand fixed" id="pageHand" width="150" height="138" hidden></canvas>
+<p class="osd fixed" id="pageOsd" role="status" hidden></p>
+<script src="penguin.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
