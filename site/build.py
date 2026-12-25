@@ -43,7 +43,8 @@ penguin = (ROOT / "extension/penguin.js").read_text(encoding="utf-8")
 for folder in ("fonts", "ses"):
     shutil.copytree(SITE / folder, OUT / folder, dirs_exist_ok=True)
 shutil.copy(ROOT / "data/io.github.abdullahnil.OkayTux.svg", OUT / "logo.svg")
-for name in ("setup.png", "window.png"):
-    shutil.copy(ROOT / "docs" / name, OUT / name)
+for name in ("setup", "permissions", "window"):
+    for end in (".png", ".tr.png"):
+        shutil.copy(ROOT / "docs" / (name + end), OUT / (name + end))
 (OUT / ".nojekyll").write_text("")
 print(f"Built {OUT} for OkayTux {version}" + ("" if PUBLISHED else ", marked as not published yet"))

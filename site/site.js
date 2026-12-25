@@ -36,7 +36,7 @@ const EN = {
   "inst.early": "This is an early version ({{VERSION}}). There are no automatic updates yet: run the same commands again for a newer one. If something goes wrong, <a href=\"https://github.com/abdullahnil/okaytux/issues\">report it on GitHub</a>.",
   "inst.s1": "Sign in to Claude Code.", "inst.s1t": "If you do not have it, <a href=\"https://code.claude.com/docs/en/setup\">install it first</a>. Use your claude.ai account; dictation does not work with an API key.", "inst.s2": "Run the commands.", "inst.s2t": "Pick your distribution and paste them into a terminal. The other packages it needs are installed too.",
   "inst.s3": "Open OkayTux from the application menu.", "inst.s3t": "The setup assistant checks what is missing, asks for language, voice and microphone, and downloads the speech models. You also choose there which applications Claude may use.", "inst.s4": "Log out and in once.", "inst.s4t": "The penguin moves into the top bar.",
-  "inst.distro": "Distribution", "inst.copy": "Copy", "inst.need": "Needs GNOME 50 or 51, but no graphics card.", "inst.remove": "To remove it:", "inst.files": "The packages, release notes and SHA-256 sums are <a href=\"https://github.com/abdullahnil/okaytux/releases/latest\">on GitHub</a>.", "inst.pic1": "The setup assistant", "inst.pic2": "The window that shows the conversation",
+  "inst.distro": "Distribution", "inst.copy": "Copy", "inst.need": "Needs GNOME 50 or 51, but no graphics card.", "inst.remove": "To remove it:", "inst.files": "The packages, release notes and SHA-256 sums are <a href=\"https://github.com/abdullahnil/okaytux/releases/latest\">on GitHub</a>.", "inst.pic1": "The setup assistant", "inst.pic3": "The page where you choose what Claude may use", "inst.pic2": "The window that shows the conversation",
   "faq.title": "Questions",
   q1: "Does it wake up when I call its name?", a1: "No. It starts to listen when you click the penguin or press the shortcut, and stops the same way. It also switches itself off after five minutes without use and when the screen is locked.",
   q2: "Does it cost anything?", a2: "OkayTux is free software (GPL-3.0 or later). It works with your own Claude account, and what you use counts towards the limits of that account.",
@@ -591,6 +591,7 @@ function speakLanguage() {
   document.documentElement.lang = lang; document.title = w().title;
   $$("[data-i18n]").forEach(e => { e.innerHTML = dict[e.dataset.i18n] ?? TR[e.dataset.i18n]; });
   $$("[data-i18n-aria]").forEach(e => e.setAttribute("aria-label", lang === "tr" ? TR_ARIA[e.dataset.i18nAria] : EN[e.dataset.i18nAria] ?? TR_ARIA[e.dataset.i18nAria]));
+  $$("[data-shot]").forEach(e => { e.src = e.dataset.shot + (lang === "tr" ? ".tr.png" : ".png"); });
   $("#langBtn").textContent = lang === "tr" ? "EN" : "TR"; $("#langBtn").setAttribute("aria-label", lang === "tr" ? "Switch to English" : "Türkçeye geç"); $("#themeBtn").setAttribute("aria-label", w().theme);
   if (mic) $("#micBtn").textContent = w().micOn;
   listFiles(); webBlank(); deskButtons(); pageButtons(); faceButtons(); chatEnd(); drawKeys(); askPermission(); flowButtons(); tongue ??= lang; tongues(); clock();

@@ -47,7 +47,7 @@ Arch:
 Then open **OkayTux** from the application menu. The setup assistant checks what is needed, lets you choose the language, voice and microphone, downloads
 the speech models, asks for Claude Code's permission and lets you choose what Claude may use. You log out and in once at the end.
 
-<img src="docs/setup.png" width="280" alt="The setup assistant"> <img src="docs/window.png" width="280" alt="The window with a conversation">
+<img src="docs/setup.png" width="260" alt="The setup assistant"> <img src="docs/permissions.png" width="260" alt="The page where you choose what Claude may use"> <img src="docs/window.png" width="260" alt="The window with a conversation">
 
 You need GNOME 50 or 51 (Fedora 44, Ubuntu 26.04, Arch), PipeWire, Python 3.11+ and Claude Code signed in with a **claude.ai account**. Dictation does
 not work with an API key.
