@@ -128,6 +128,7 @@ class Assistant:
         if not self._id or not self._session.wait(lambda: self._session.shows("❯"), 10):
             raise NotReady("start")
         self._ears = Ears(self._relay, lambda kind: self.events.put((kind, None)),
+                          lambda level: self._report({"level": level}),
                           self.settings["pause"], self.settings["microphone"])
         self.rest()
 

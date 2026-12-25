@@ -5,12 +5,12 @@ from . import checks, config, parts, text  # noqa: F401
 from .widgets import (APP, LanguageRow, MicrophoneRows, SpeakRow, background, button, load_css)
 from .wizard import Wizard, complete, examples
 
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from .text import _
 from .voices import VOICES
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 SKYTUX = "https://github.com/Yusuf-Yonturk/skytux"
 PANEL = ("org.gnome.Shell", "/io/github/abdullahnil/OkayTux", "io.github.abdullahnil.OkayTux")
 
@@ -24,6 +24,25 @@ STATES = {
 }
 
 MODELS = (("haiku", "Haiku: fastest"), ("sonnet", "Sonnet: balanced"), ("opus", "Opus: smartest"))
+
+
+def ask_panel(method, arguments, done, failed):
+    """Asks the button in the panel, which may not be there."""
+    def finished(bus, result):
+        try:
+            answer = bus.call_finish(result).unpack()
+        except GLib.Error:
+            failed()
+        else:
+            done(*answer)
+
+    Gio.bus_get_sync(Gio.BusType.SESSION).call(*PANEL, method, arguments, None, Gio.DBusCallFlags.NONE, 3000, None, finished)
+
+
+def keys(shortcut):
+    """'<Control><Alt>o' as 'Ctrl+Alt+O'"""
+    _valid, key, modifiers = Gtk.accelerator_parse(shortcut)
+    return Gtk.accelerator_get_label(key, modifiers)
 
 
 class TalkPage(Gtk.Box):
@@ -69,17 +88,6 @@ class TalkPage(Gtk.Box):
         self._show({"state": "off", "messages": []})
         self.refresh()
 
-    def _ask(self, method, done, failed):
-        def finished(bus, result):
-            try:
-                answer = bus.call_finish(result).unpack()
-            except GLib.Error:
-                failed()
-            else:
-                done(*answer)
-
-        self._bus.call(*PANEL, method, None, None, Gio.DBusCallFlags.NONE, 3000, None, finished)
-
     def refresh(self):
         def there(status):
             self._banner.set_revealed(False)
@@ -94,21 +102,24 @@ class TalkPage(Gtk.Box):
             self._banner.set_button_label(_("Switch on") if off else None)
             self._banner.set_revealed(True)
 
-        self._ask("Status", there, missing)
+        ask_panel("Status", None, there, missing)
 
     def _repair(self):
         checks.enable_extension(checks.OURS)
         GLib.timeout_add(700, lambda: self.refresh() and False)
 
     def _toggle(self):
-        self._ask("Toggle", lambda *_answer: None, self.refresh)
+        ask_panel("Toggle", None, lambda *_answer: None, self.refresh)
 
     def _show(self, status):
         state = status["state"] if status["state"] in STATES else "off"
         icon, title, hint = STATES[state]
         self._icon.set_from_icon_name(icon)
         self._title.set_label(_(title))
-        self._hint.set_label(_(hint) if hint else "")
+        words = _(hint) if hint else ""
+        if state == "off" and status.get("shortcut"):
+            words = _("Click to talk, or press {keys}").format(keys=keys(status["shortcut"]))
+        self._hint.set_label(words)
         self._talk.set_css_classes(["circular", "voice-talk", *(["on"] if state != "off" else [])])
         self._talk.set_tooltip_text(_("Click to talk") if state == "off" else _("Click to end"))
         self._halo.set_css_classes(["voice-halo", state])
@@ -126,6 +137,84 @@ class TalkPage(Gtk.Box):
         self._stack.set_visible_child_name("messages" if messages else "empty")
 
 
+class ShortcutRow(Adw.ActionRow):
+    """Shows the keys that switch the listening on and off, and asks for others."""
+
+    def __init__(self, window, shortcut, changed):
+        super().__init__(title=_("Keyboard shortcut"), activatable=True)
+        self._window = window
+        self._shortcut = shortcut
+        self._changed = changed
+        self._asking = False
+        self._label = Adw.ShortcutLabel(disabled_text=_("None"), valign=Gtk.Align.CENTER)
+        self.add_suffix(self._label)
+        self.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        self.connect("activated", lambda _row: self._ask())
+        self.connect("map", lambda _row: self._show())
+
+    def _show(self):
+        self._label.set_accelerator(self._shortcut)
+        self.set_subtitle(_("Starts and stops the listening from anywhere"))
+
+        def there(status):
+            if self._shortcut and not json.loads(status).get("shortcut"):
+                self.set_subtitle(_("Something else uses these keys. Choose others"))
+
+        ask_panel("Status", None, there, lambda: None)
+
+    def _set(self, shortcut, done):
+        # Without the button nothing can tell whether the keys are free; it tries them when it is loaded.
+        ask_panel("SetShortcut", GLib.Variant("(s)", (shortcut,)), done, lambda: done(True))
+
+    def _ask(self):
+        if self._asking:  # a double click
+            return
+        self._asking = True
+        dialog = Adw.AlertDialog(heading=_("Press the new shortcut"),
+                                 body=_("Ctrl, Alt or Super together with another key. Backspace switches it off."))
+        dialog.add_response("cancel", _("Cancel"))
+        chosen = [self._shortcut]
+
+        def pressed(_controller, key, code, state):
+            modifiers = state & Gtk.accelerator_get_default_mod_mask()
+            if key == Gdk.KEY_BackSpace and not modifiers:
+                chosen[0] = ""
+            elif key == Gdk.KEY_Escape and not modifiers:
+                return False  # closes the dialog
+            else:
+                # The key without Shift: GNOME wants <Shift>2, not <Shift>quotedbl.
+                found, plain, *_rest = dialog.get_display().translate_key(code, Gdk.ModifierType(0), controller.get_group())
+                key = plain if found else key
+                strong = modifiers & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK)
+                if not Gtk.accelerator_valid(key, modifiers) or not (strong or Gdk.KEY_F1 <= key <= Gdk.KEY_F35):
+                    return bool(strong)
+                chosen[0] = Gtk.accelerator_name(key, modifiers)
+            dialog.close()
+            return True
+
+        def closed(_dialog):
+            self._asking = False
+            wanted = chosen[0]
+
+            def tried(free):
+                if free:
+                    self._shortcut = wanted
+                    self._changed(wanted)
+                    self._show()
+                else:
+                    self._window.toast(_("Something else uses {keys}").format(keys=keys(wanted)))
+                    self._set(self._shortcut, lambda _free: self._show())
+
+            self._set(wanted, tried)
+
+        controller = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        controller.connect("key-pressed", pressed)
+        dialog.add_controller(controller)
+        dialog.connect("closed", closed)
+        # The old keys would start the assistant instead of arriving here.
+        self._set("", lambda _free: dialog.present(self._window))
+
+
 class SettingsPage(Adw.PreferencesPage):
     def __init__(self, window):
         super().__init__()
@@ -141,6 +230,7 @@ class SettingsPage(Adw.PreferencesPage):
         speech.add(rows.test)
         speech.add(self._number("pause", _("Pause that ends a sentence"),
                                 _("Seconds. Longer if you are cut off, shorter for quicker answers"), 0.4, 3, 0.1, 1))
+        speech.add(ShortcutRow(window, settings["shortcut"], lambda shortcut: self._save(shortcut=shortcut)))
         self.add(speech)
 
         claude = Adw.PreferencesGroup(

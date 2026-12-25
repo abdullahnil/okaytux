@@ -1,6 +1,2 @@
-.okaytux-off { opacity: 150; }
-.okaytux-listening { color: #57e389; }
-.okaytux-hearing { color: #33d17a; background-color: rgba(51, 209, 122, 0.35); border-radius: 99px; }
-.okaytux-thinking { color: #f8e45c; }
-.okaytux-speaking { color: #62a0ea; }
+.okaytux-penguin { width: 33px; height: 22px; }
 .okaytux-text { max-width: 26em; padding: 6px 12px; }

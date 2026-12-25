@@ -2,10 +2,12 @@
 
 # OkayTux
 
-**You say it, it does it.** An open-source Skydive alternative for Linux that runs Claude Code. A button in the GNOME
-panel switches it on; from then on you just speak. Claude works in your windows and answers aloud.
+**You say it, it does it.** An open-source Skydive alternative for Linux that runs Claude Code. A penguin in the GNOME
+panel or a keyboard shortcut switches it on; from then on you just speak. Claude works in your windows and answers aloud.
 
-Say it "OK Tux". You start it with a button in the top bar; it does not wake up when you call it.
+Say it "OK Tux". You start it with a click on the penguin or with **Ctrl+Alt+O**; it does not wake up when you call it.
+
+<img src="docs/panel.png" width="560" alt="The penguin in the panel: asleep, starting, listening, hearing you, working and speaking">
 
 > **Built on [SkyTux](https://github.com/Yusuf-Yonturk/skytux) by Yusuf Yontürk**, which gives Claude its eyes and hands.
 > See [Credits](#credits).
@@ -18,7 +20,7 @@ Say it "OK Tux". You start it with a button in the top bar; it does not wake up 
 3. Claude acts through SkyTux.
 4. Piper reads the answer out, on your computer. The microphone is ignored meanwhile.
 
-Say "dur", "iptal" or "stop" while Claude works to interrupt it. A click on the button ends everything.
+Say "dur", "iptal" or "stop" while Claude works to interrupt it. A click on the penguin or the shortcut ends everything.
 A conversation is remembered for 30 minutes after that.
 
 ## Install
@@ -41,7 +43,7 @@ voice. Those for Turkish, Hindi, Indonesian and Korean are not for commercial us
 
 ## Settings
 
-They are in the window. The file is `~/.config/okaytux/config.json`. Two can only be changed there: `effort` (`low`),
+They are in the window, the keyboard shortcut too. The file is `~/.config/okaytux/config.json`. Two can only be changed there: `effort` (`low`),
 and `skytux`, the folder of another SkyTux to use instead of the included one.
 
 ## Safety

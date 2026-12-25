@@ -181,8 +181,8 @@ class Wizard(Adw.Bin):
 
     def _ready(self):
         loaded = all(checks.extension_state(each) == "active" for each in (checks.OURS, checks.SKYTUX))
-        text = (_("Click the microphone in the top bar and say:") if loaded else
-                _("Log out and in once, so that GNOME loads the extensions. Then click the microphone in the top bar and say:"))
+        text = (_("Click the penguin in the top bar and say:") if loaded else
+                _("Log out and in once, so that GNOME loads the extensions. Then click the penguin in the top bar and say:"))
         content = [Gtk.Image(icon_name="object-select-symbolic", pixel_size=72, css_classes=["success"]), examples()]
         if not loaded:
             leave = button(_("Log out…"), lambda: subprocess.Popen(["gnome-session-quit", "--logout"]), "pill")

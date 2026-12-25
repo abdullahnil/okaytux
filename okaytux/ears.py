@@ -14,6 +14,7 @@ from .config import DATA
 RATE = 16000
 FRAME = 512  # samples, the size the model wants: 32 ms
 SECONDS = FRAME / RATE
+LEVELS = 3  # frames from one report of the loudness to the next: ten a second
 SILENCE = bytes(FRAME * 2)
 BEFORE = round(0.4 / SECONDS)  # frames kept from before speech is noticed, or the first syllable is lost
 STARTS = 4  # frames of speech in a row; less is a click or a cough
@@ -41,6 +42,13 @@ class Detector:
         chance, self._state = self._model.run(None, {
             "input": samples, "state": self._state, "sr": numpy.array(RATE, numpy.int64)})
         return float(chance[0][0])
+
+
+def loudness(frame):
+    """0 for a silent room, 1 for a loud voice."""
+    samples = numpy.frombuffer(frame, numpy.int16).astype(numpy.float32) / 32768
+    decibels = 10 * numpy.log10(float(numpy.mean(samples ** 2)) + 1e-10)
+    return round(float(min(1.0, max(0.0, (decibels + 50) / 35))), 2)
 
 
 class Splitter:
@@ -125,11 +133,12 @@ class Relay:
 
 
 class Ears:
-    """Listens to the microphone and calls on_event with 'start', 'end' or 'lost'."""
+    """Listens to the microphone and calls on_event with 'start', 'end' or 'lost', and on_level with the loudness of speech."""
 
-    def __init__(self, relay, on_event, pause, microphone=""):
+    def __init__(self, relay, on_event, on_level, pause, microphone=""):
         self._relay = relay
         self._on_event = on_event
+        self._on_level = on_level
         self._splitter = Splitter(Detector(), pause)
         self._muted = False
         target = ["--target", microphone] if microphone else []
@@ -144,6 +153,7 @@ class Ears:
         self._muted = muted
 
     def _run(self):
+        count = 0
         while len(frame := self._process.stdout.read(FRAME * 2)) == FRAME * 2:
             if self._muted:
                 if self._splitter.speaking:
@@ -154,6 +164,9 @@ class Ears:
             event, frames = self._splitter.feed(frame)
             if event == "start":
                 self._on_event("start")
+            count += 1
+            if self._splitter.speaking and count % LEVELS == 0:
+                self._on_level(loudness(frame))
             for part in frames:
                 self._relay.put(part)
             if event == "end":

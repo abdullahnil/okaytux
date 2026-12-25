@@ -1,52 +1,145 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import {REST, draw, pose} from './penguin.js';
 
 const PROGRAM = GLib.build_filenamev([GLib.get_user_data_dir(), 'okaytux', 'app', 'bin', 'okaytux']);
 const SETTINGS = GLib.build_filenamev([GLib.get_user_config_dir(), 'okaytux', 'config.json']);
 const APP = 'io.github.abdullahnil.OkayTux';
 const PATH = '/io/github/abdullahnil/OkayTux';
-// For the application's window. Status and Changed carry JSON: {state, messages: [[who, text], ...]}.
+// For the application's window. Status and Changed carry JSON: {state, shortcut, messages: [[who, text], ...]}. SetShortcut
+// tells whether the keys were free; the empty string gives them up. It lasts until the settings are read again.
 const INTERFACE = `<node><interface name="${APP}">
 <method name="Toggle"/>
+<method name="SetShortcut"><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
 <method name="Status"><arg type="s" direction="out"/></method>
 <signal name="Changed"><arg type="s"/></signal>
 </interface></node>`;
 const REMEMBERED = 40; // messages
 const PATIENCE = 8; // seconds the program has to end by itself
+const SHORTCUT = '<Control><Alt>o'; // the same as in config.py
+const FRAME = 33; // milliseconds
 
-// The language the user speaks with the assistant, or that of the desktop.
-function language() {
+function settings() {
     try {
         const [, data] = GLib.file_get_contents(SETTINGS);
-        return JSON.parse(new TextDecoder().decode(data)).language || GLib.get_language_names()[0];
+        return JSON.parse(new TextDecoder().decode(data));
     } catch {
-        return GLib.get_language_names()[0];
+        return {};
     }
 }
 
-const TURKISH = language().startsWith('tr');
+// The language the user speaks with the assistant, or that of the desktop.
+const TURKISH = (settings().language || GLib.get_language_names()[0]).startsWith('tr');
 const tr = (english, turkish) => TURKISH ? turkish : english;
 
 const STATES = {
-    off: ['audio-input-microphone-symbolic', tr('Off. Click to talk.', 'Kapalı. Konuşmak için tıkla.')],
-    starting: ['content-loading-symbolic', tr('Starting…', 'Başlıyor…')],
-    listening: ['audio-input-microphone-symbolic', tr('Listening', 'Dinliyor')],
-    hearing: ['audio-input-microphone-symbolic', tr('Hearing you', 'Seni duyuyor')],
-    thinking: ['content-loading-symbolic', tr('Working', 'Çalışıyor')],
-    speaking: ['audio-volume-high-symbolic', tr('Speaking', 'Konuşuyor')],
+    off: tr('Off. Click to talk.', 'Kapalı. Konuşmak için tıkla.'),
+    starting: tr('Starting…', 'Başlıyor…'),
+    listening: tr('Listening', 'Dinliyor'),
+    hearing: tr('Hearing you', 'Seni duyuyor'),
+    thinking: tr('Working', 'Çalışıyor'),
+    speaking: tr('Speaking', 'Konuşuyor'),
 };
+
+// '<Control><Alt>o' as 'Ctrl+Alt+O'
+function keys(shortcut) {
+    return shortcut.replace(/<(\w+)>/g, (_all, name) => `${name === 'Control' ? 'Ctrl' : name}+`)
+        .replace(/[^+]+$/, key => key.length === 1 ? key.toUpperCase() : key);
+}
+
+// The penguin in the panel. It repaints only while something about it moves.
+class Penguin {
+    constructor(button) {
+        this._button = button;
+        this._state = 'off';
+        this._since = 0;
+        this._pose = REST;
+        this.level = 0;
+        this.actor = new St.DrawingArea({style_class: 'okaytux-penguin', y_align: Clutter.ActorAlign.CENTER});
+        this.actor.set_pivot_point(0.5, 0.5);
+        this.actor.connect('repaint', () => {
+            const cr = this.actor.get_context();
+            const {red, green, blue} = this.actor.get_theme_node().get_foreground_color();
+            draw(cr, ...this.actor.get_surface_size(), [red / 255, green / 255, blue / 255], this._pose);
+            cr.$dispose();
+        });
+        button.connect('notify::hover', () => this._move());
+    }
+
+    show(state) {
+        if (state === this._state)
+            return;
+        this._state = state;
+        this._since = GLib.get_monotonic_time();
+        this.level = 0;
+        this._move();
+    }
+
+    // Answers a click or the shortcut at once, before anything has started.
+    nudge() {
+        this.actor.remove_all_transitions();
+        this.actor.set_scale(0.8, 0.8);
+        this.actor.ease({scale_x: 1, scale_y: 1, duration: 350, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+    }
+
+    stop() {
+        if (this._timer)
+            GLib.source_remove(this._timer);
+        this._timer = null;
+    }
+
+    _move() {
+        if (!St.Settings.get().enable_animations) {
+            this._pose = pose(this._state, 1, 0.5, this._button.hover);
+            this.actor.queue_repaint();
+            return;
+        }
+        this._timer ??= GLib.timeout_add(GLib.PRIORITY_DEFAULT, FRAME, () => this._step());
+    }
+
+    _step() {
+        const hover = this._button.hover;
+        const goal = pose(this._state, (GLib.get_monotonic_time() - this._since) / 1e6, this.level, hover);
+        if (hover && this._state !== 'thinking')
+            [goal.x, goal.y] = this._pointer();
+        let moved = false;
+        const next = {};
+        for (const key in goal) {
+            const way = goal[key] - this._pose[key];
+            next[key] = Math.abs(way) < 0.01 ? goal[key] : this._pose[key] + way * 0.45;
+            moved ||= next[key] !== this._pose[key];
+        }
+        this._pose = next;
+        if (moved)
+            this.actor.queue_repaint();
+        else if (this._state === 'off' && !hover)
+            this._timer = null;
+        return this._timer ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE;
+    }
+
+    // Where the mouse is, as seen from the penguin's eyes: -1 to 1 in both directions.
+    _pointer() {
+        const [x, y] = global.get_pointer();
+        const [left, top] = this.actor.get_transformed_position();
+        const [width, height] = this.actor.get_transformed_size();
+        const side = (value, from, size) => Math.max(-1, Math.min(1, (value - from - size / 2) / (size / 2)));
+        return [side(x, left, width), side(y, top, height)];
+    }
+}
 
 export default class OkayTuxExtension extends Extension {
     enable() {
         this._button = new PanelMenu.Button(0.5, 'OkayTux');
-        this._icon = new St.Icon({style_class: 'system-status-icon'});
-        this._button.add_child(this._icon);
+        this._penguin = new Penguin(this._button);
+        this._button.add_child(this._penguin.actor);
 
         // The left button switches on and off, the right one opens the menu.
         this._button._clickGesture.set_enabled(false);
@@ -88,22 +181,69 @@ export default class OkayTuxExtension extends Extension {
         this._object = Gio.DBusExportedObject.wrapJSObject(INTERFACE, {
             Toggle: () => this._toggle(),
             Status: () => this._status(),
+            SetShortcut: shortcut => this._setShortcut(shortcut),
         });
         this._object.export(Gio.DBus.session, PATH);
+        this._activated = global.display.connect('accelerator-activated', (_display, action) => {
+            if (action !== this._action)
+                return;
+            this._announcing = true;
+            this._toggle();
+        });
         this._show('off');
+        this._setShortcut(settings().shortcut ?? SHORTCUT);
         Main.panel.addToStatusArea(this.uuid, this._button);
     }
 
     // GNOME also calls this when the screen is locked, so nothing listens then.
     disable() {
+        this._announcing = false;
         this._stop();
+        this._setShortcut('');
+        global.display.disconnect(this._activated);
         this._object.unexport();
+        this._penguin.stop();
         this._button.destroy();
-        this._object = this._button = this._icon = this._switch = this._texts = this._messages = null;
+        this._object = this._button = this._penguin = this._switch = this._texts = this._messages = null;
     }
 
     _status() {
-        return JSON.stringify({state: this._state, messages: this._messages});
+        return JSON.stringify({state: this._state, shortcut: this._shortcut, messages: this._messages});
+    }
+
+    // Works in every window and in the overview, but not on the lock screen. False if something else has these keys.
+    _setShortcut(shortcut) {
+        if (this._action)
+            global.display.ungrab_accelerator(this._action);
+        this._action = null;
+        this._shortcut = '';
+        if (shortcut) {
+            const action = global.display.grab_accelerator(shortcut, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT);
+            if (action !== Meta.KeyBindingAction.NONE) {
+                Main.wm.allowKeybinding(Meta.external_binding_name_for_action(action),
+                    Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW);
+                this._action = action;
+                this._shortcut = shortcut;
+            }
+        }
+        this._label();
+        this._changed();
+        return this._shortcut === shortcut;
+    }
+
+    _label() {
+        const text = this._state === 'off' ? tr('Start listening', 'Dinlemeyi başlat') : tr('Stop', 'Durdur');
+        this._switch.label.text = this._shortcut ? `${text}  (${keys(this._shortcut)})` : text;
+    }
+
+    // Whoever uses the shortcut does not look at the panel, so the middle of the screen says when to speak.
+    _announce(state) {
+        if (!this._announcing || !['starting', 'listening', 'off'].includes(state))
+            return;
+        Main.osdWindowManager.showAll(Gio.ThemedIcon.new(`${APP}-symbolic`),
+            state === 'off' ? tr('Off', 'Kapandı') : state === 'listening' ? tr('Listening, just speak', 'Dinliyor, konuşabilirsin')
+                : STATES[state], null, -1);
+        this._announcing = state === 'starting';
     }
 
     _changed() {
@@ -126,16 +266,17 @@ export default class OkayTuxExtension extends Extension {
 
     _show(state) {
         this._state = state;
-        const [icon, text] = STATES[state] ?? STATES.off;
-        this._icon.icon_name = icon;
-        this._icon.style_class = `system-status-icon okaytux-${state}`;
+        const text = STATES[state] ?? STATES.off;
+        this._penguin.show(state);
         this._button.accessible_name = `OkayTux: ${text}`;
         this._texts.status.text = text;
-        this._switch.label.text = state === 'off' ? tr('Start listening', 'Dinlemeyi başlat') : tr('Stop', 'Durdur');
+        this._label();
+        this._announce(state);
         this._changed();
     }
 
     _toggle() {
+        this._penguin.nudge();
         if (this._process)
             this._stop();
         else
@@ -195,7 +336,11 @@ export default class OkayTuxExtension extends Extension {
         });
     }
 
-    _report({state, heard, said, error, setup}) {
+    _report({state, level, heard, said, error, setup}) {
+        if (level !== undefined) { // several times a second, and only the penguin wants to know
+            this._penguin.level = level;
+            return;
+        }
         if (heard) {
             this._texts.heard.text = `${tr('You', 'Sen')}: ${heard}`;
             this._texts.heard.show();

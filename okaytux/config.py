@@ -16,6 +16,7 @@ DEFAULTS = {
     "effort": "low",
     "microphone": "",  # the name of a PipeWire source; empty means the default one
     "pause": 1.0,  # seconds of silence that end a sentence
+    "shortcut": "<Control><Alt>o",  # switches the listening on and off; empty means none
     "idle_minutes": 5,  # listening ends after so long without speech
     "skytux": "",  # the folder of another SkyTux, to use instead of the included one
 }
