@@ -33,10 +33,10 @@ const EN = {
   "flow.mic": "Microphone", "flow.mic2": "only when you switch it on", "flow.vad": "Speech finder", "flow.stt": "Dictation", "flow.stt2": "Claude Code's own", "flow.llm2": "decides what to do", "flow.sky2": "asks permission, uses mouse and keyboard", "flow.tts": "Reading aloud",
   "langs.title": "Understands 20 languages, speaks 19",
   "inst.title": "Install", "inst.not": "OkayTux is not published yet. The commands below will work once the source code is open.",
-  "inst.early": "This is an early version ({{VERSION}}). There is no package, you install it from the source code. If something goes wrong, <a href=\"https://github.com/abdullahnil/okaytux/issues\">report it on GitHub</a>.",
+  "inst.early": "This is an early version ({{VERSION}}). There are no automatic updates yet: run the same commands again for a newer one. If something goes wrong, <a href=\"https://github.com/abdullahnil/okaytux/issues\">report it on GitHub</a>.",
   "inst.s1": "Sign in to Claude Code.", "inst.s1t": "Use your claude.ai account. Dictation does not work with an API key.", "inst.s2": "Run the commands.", "inst.s2t": "Pick your distribution and paste them into a terminal.",
-  "inst.s3": "Follow the setup assistant.", "inst.s3t": "It checks what is missing, asks for language, voice and microphone, and downloads the speech models. You also choose there which applications Claude may use.", "inst.s4": "Log out and in once.", "inst.s4t": "The penguin moves into the top bar.",
-  "inst.distro": "Distribution", "inst.copy": "Copy", "inst.need": "Needs GNOME 50 or 51, PipeWire and Python 3.11 or newer. No graphics card needed. ./uninstall.sh removes it.", "inst.pic1": "The setup assistant", "inst.pic2": "The window that shows the conversation",
+  "inst.s3": "Open OkayTux from the application menu.", "inst.s3t": "The setup assistant checks what is missing, asks for language, voice and microphone, and downloads the speech models. You also choose there which applications Claude may use.", "inst.s4": "Log out and in once.", "inst.s4t": "The penguin moves into the top bar.",
+  "inst.distro": "Distribution", "inst.copy": "Copy", "inst.need": "Needs GNOME 50 or 51, PipeWire and Python 3.11 or newer. No graphics card needed.", "inst.pic1": "The setup assistant", "inst.pic2": "The window that shows the conversation",
   "faq.title": "Questions",
   q1: "Does it wake up when I call its name?", a1: "No. It starts to listen when you click the penguin or press the shortcut, and stops the same way. It also switches itself off after five minutes without use and when the screen is locked.",
   q2: "Does it cost anything?", a2: "OkayTux is free software (GPL-3.0 or later). It works with your own Claude account, and what you use counts towards the limits of that account.",
@@ -573,12 +573,13 @@ function tongues() {
 }
 
 /* ---------- installation ---------- */
-const NEED = {
-  fedora: "sudo dnf install git gtk4 libadwaita python3-gobject python3-pillow gtk3 gstreamer1-plugins-base pipewire-gstreamer",
-  ubuntu: "sudo apt install git gir1.2-gtk-4.0 gir1.2-adw-1 python3-venv python3-gi python3-pil gir1.2-gtk-3.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-base gstreamer1.0-pipewire",
-  arch: "sudo pacman -S --needed git gtk4 libadwaita python-gobject python-pillow gtk3 gst-plugins-base-libs gst-plugin-pipewire",
+const LATEST = "https://github.com/abdullahnil/okaytux/releases/latest/download/okaytux";
+const COMMANDS = {
+  fedora: `sudo dnf install ${LATEST}.rpm`,
+  ubuntu: `wget -O okaytux.deb ${LATEST}.deb\nsudo apt install ./okaytux.deb`,
+  arch: `curl -LO ${LATEST}.pkg.tar.zst\nsudo pacman -U okaytux.pkg.tar.zst`,
 };
-function distro(name) { $$("[data-distro]").forEach(b => b.setAttribute("aria-pressed", b.dataset.distro === name)); $("#commands").textContent = `${NEED[name]}\ngit clone https://github.com/abdullahnil/okaytux\ncd okaytux && ./install.sh`; }
+function distro(name) { $$("[data-distro]").forEach(b => b.setAttribute("aria-pressed", b.dataset.distro === name)); $("#commands").textContent = COMMANDS[name]; }
 $$("[data-distro]").forEach(b => b.addEventListener("click", () => distro(b.dataset.distro)));
 distro("fedora");
 $("#copyBtn").addEventListener("click", async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText($("#commands").textContent); b.textContent = w().copied; } catch { b.textContent = w().copyNo; } setTimeout(() => { b.textContent = w().copy; }, 1800); });
