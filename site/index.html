@@ -239,8 +239,8 @@ try { const t = localStorage.getItem("okaytux-theme"); if (t) document.documentE
     <p class="notice when-out" data-i18n="inst.early">Bu erken bir sürüm ({{VERSION}}). Kendini henüz güncellemez: yenisi için aynı komutları tekrar çalıştır. Sorun çıkarsa <a href="https://github.com/abdullahnil/okaytux/issues">GitHub'da bildir</a>.</p>
     <div class="split even">
       <ol>
-        <li><b data-i18n="inst.s1">Claude Code'a gir.</b> <span data-i18n="inst.s1t">claude.ai hesabınla oturum aç. Dikte API anahtarıyla çalışmaz.</span></li>
-        <li><b data-i18n="inst.s2">Komutları çalıştır.</b> <span data-i18n="inst.s2t">Dağıtımını seç, terminale yapıştır.</span></li>
+        <li><b data-i18n="inst.s1">Claude Code'a gir.</b> <span data-i18n="inst.s1t">Yoksa <a href="https://code.claude.com/docs/en/setup">önce onu kur</a>. claude.ai hesabınla oturum aç; dikte API anahtarıyla çalışmaz.</span></li>
+        <li><b data-i18n="inst.s2">Komutları çalıştır.</b> <span data-i18n="inst.s2t">Dağıtımını seç, terminale yapıştır. Gereken öteki paketler de birlikte kurulur.</span></li>
         <li><b data-i18n="inst.s3">Uygulama menüsünden OkayTux'ı aç.</b> <span data-i18n="inst.s3t">Kurulum yardımcısı eksikleri denetler, dili, sesi ve mikrofonu sorar, ses modellerini indirir. Claude'un hangi uygulamaları kullanabileceğini de burada seçersin.</span></li>
         <li><b data-i18n="inst.s4">Oturumunu bir kez kapatıp aç.</b> <span data-i18n="inst.s4t">Penguen üst çubuğa yerleşir.</span></li>
       </ol>
@@ -254,7 +254,9 @@ try { const t = localStorage.getItem("okaytux-theme"); if (t) document.documentE
           <pre tabindex="0"><code id="commands"></code></pre>
           <button class="copy" id="copyBtn" data-i18n="inst.copy">Kopyala</button>
         </div>
-        <p class="small" data-i18n="inst.need">GNOME 50 ya da 51, PipeWire ve Python 3.11 ya da yenisi gerekir. Ekran kartı gerekmez.</p>
+        <p class="small" data-i18n="inst.need">GNOME 50 ya da 51 gerekir, ekran kartı gerekmez.</p>
+        <p class="small"><span data-i18n="inst.remove">Kaldırmak için:</span> <code id="removal"></code></p>
+        <p class="small" data-i18n="inst.files">Paketler, sürüm notları ve SHA-256 özetleri <a href="https://github.com/abdullahnil/okaytux/releases/latest">GitHub'da</a>.</p>
       </div>
     </div>
     <div class="shots">

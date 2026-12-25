@@ -34,9 +34,9 @@ const EN = {
   "langs.title": "Understands 20 languages, speaks 19",
   "inst.title": "Install", "inst.not": "OkayTux is not published yet. The commands below will work once the source code is open.",
   "inst.early": "This is an early version ({{VERSION}}). There are no automatic updates yet: run the same commands again for a newer one. If something goes wrong, <a href=\"https://github.com/abdullahnil/okaytux/issues\">report it on GitHub</a>.",
-  "inst.s1": "Sign in to Claude Code.", "inst.s1t": "Use your claude.ai account. Dictation does not work with an API key.", "inst.s2": "Run the commands.", "inst.s2t": "Pick your distribution and paste them into a terminal.",
+  "inst.s1": "Sign in to Claude Code.", "inst.s1t": "If you do not have it, <a href=\"https://code.claude.com/docs/en/setup\">install it first</a>. Use your claude.ai account; dictation does not work with an API key.", "inst.s2": "Run the commands.", "inst.s2t": "Pick your distribution and paste them into a terminal. The other packages it needs are installed too.",
   "inst.s3": "Open OkayTux from the application menu.", "inst.s3t": "The setup assistant checks what is missing, asks for language, voice and microphone, and downloads the speech models. You also choose there which applications Claude may use.", "inst.s4": "Log out and in once.", "inst.s4t": "The penguin moves into the top bar.",
-  "inst.distro": "Distribution", "inst.copy": "Copy", "inst.need": "Needs GNOME 50 or 51, PipeWire and Python 3.11 or newer. No graphics card needed.", "inst.pic1": "The setup assistant", "inst.pic2": "The window that shows the conversation",
+  "inst.distro": "Distribution", "inst.copy": "Copy", "inst.need": "Needs GNOME 50 or 51, but no graphics card.", "inst.remove": "To remove it:", "inst.files": "The packages, release notes and SHA-256 sums are <a href=\"https://github.com/abdullahnil/okaytux/releases/latest\">on GitHub</a>.", "inst.pic1": "The setup assistant", "inst.pic2": "The window that shows the conversation",
   "faq.title": "Questions",
   q1: "Does it wake up when I call its name?", a1: "No. It starts to listen when you click the penguin or press the shortcut, and stops the same way. It also switches itself off after five minutes without use and when the screen is locked.",
   q2: "Does it cost anything?", a2: "OkayTux is free software (GPL-3.0 or later). It works with your own Claude account, and what you use counts towards the limits of that account.",
@@ -579,7 +579,8 @@ const COMMANDS = {
   ubuntu: `wget -O okaytux.deb ${LATEST}.deb\nsudo apt install ./okaytux.deb`,
   arch: `curl -LO ${LATEST}.pkg.tar.zst\nsudo pacman -U okaytux.pkg.tar.zst`,
 };
-function distro(name) { $$("[data-distro]").forEach(b => b.setAttribute("aria-pressed", b.dataset.distro === name)); $("#commands").textContent = COMMANDS[name]; }
+const REMOVAL = { fedora: "sudo dnf remove okaytux", ubuntu: "sudo apt remove okaytux", arch: "sudo pacman -R okaytux" };
+function distro(name) { $$("[data-distro]").forEach(b => b.setAttribute("aria-pressed", b.dataset.distro === name)); $("#commands").textContent = COMMANDS[name]; $("#removal").textContent = REMOVAL[name]; }
 $$("[data-distro]").forEach(b => b.addEventListener("click", () => distro(b.dataset.distro)));
 distro("fedora");
 $("#copyBtn").addEventListener("click", async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText($("#commands").textContent); b.textContent = w().copied; } catch { b.textContent = w().copyNo; } setTimeout(() => { b.textContent = w().copy; }, 1800); });
