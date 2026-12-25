@@ -1,0 +1,135 @@
+"""The window's words. English is the key."""
+import os
+
+TR = {
+    "Talk": "Konuş",
+    "Settings": "Ayarlar",
+    "Welcome": "Hoş geldin",
+    "Talk with your computer": "Bilgisayarınla konuş",
+    "Click the button in the top bar and just speak. Claude does it in your windows and answers aloud.":
+        "Üst bardaki düğmeye bas ve konuş. Claude işi pencerelerinde yapar, sonucu sesli söyler.",
+    "This assistant sets everything up in a few minutes.": "Bu sihirbaz her şeyi birkaç dakikada hazırlar.",
+    "Get started": "Başlayalım",
+    "Continue": "Devam et",
+    "What you need": "Gerekenler",
+    "Checked again by itself while this page is open.": "Bu sayfa açıkken kendiliğinden yeniden denetlenir.",
+    "SkyTux extension": "SkyTux eklentisi",
+    "Version {n} is running": "{n} sürümü çalışıyor",
+    "This desktop is not supported": "Bu masaüstü desteklenmiyor",
+    "Sound": "Ses",
+    "PipeWire is there": "PipeWire hazır",
+    "Install the package pipewire-utils (Fedora) or pipewire-bin (Ubuntu)":
+        "pipewire-utils (Fedora) ya da pipewire-bin (Ubuntu) paketini kur",
+    "Installed": "Kurulu",
+    "Not installed": "Kurulu değil",
+    "How to install": "Nasıl kurulur",
+    "Claude account": "Claude hesabı",
+    "Signed in with claude.ai": "claude.ai ile giriş yapılmış",
+    "Dictation needs a claude.ai account; an API key is not enough":
+        "Dikte için claude.ai hesabı gerekir, API anahtarı yetmez",
+    "Sign in": "Giriş yap",
+    "Not found. It is what lets Claude use your windows": "Bulunamadı. Claude pencerelerini bununla kullanır",
+    "Choose folder": "Klasör seç",
+    "This is not the folder of SkyTux": "Bu, SkyTux klasörü değil",
+    "Language and voice": "Dil ve ses",
+    "What you speak, and what Claude answers in.": "Senin konuştuğun ve Claude'un yanıt verdiği dil.",
+    "Language": "Dil",
+    "Read replies out": "Yanıtları sesli oku",
+    "There is no free voice for this language yet": "Bu dil için henüz ücretsiz ses yok",
+    "Voice: {name} · licence {licence}": "Ses: {name} · lisans {licence}",
+    "not for commercial use": "ticari kullanım dışında",
+    "Microphone": "Mikrofon",
+    "Default": "Varsayılan",
+    "With a Bluetooth headset, music sounds worse while its microphone is on.":
+        "Bluetooth kulaklıkta mikrofon açıkken müzik kalitesi düşer.",
+    "Test": "Dene",
+    "Stop": "Durdur",
+    "Test the microphone": "Mikrofonu dene",
+    "Nothing is recorded or sent": "Hiçbir şey kaydedilmez ya da gönderilmez",
+    "Download": "İndirme",
+    "Every model file is checked after the download.": "İndirilen her model dosyası doğrulanır.",
+    "Speech software": "Ses yazılımı",
+    "Speech detection": "Konuşma algılama",
+    "Voice": "Ses",
+    "Finds speech on your computer, so the rest of the room is not sent":
+        "Konuşmayı bilgisayarında ayırt eder, odanın geri kalanı gönderilmez",
+    "Ready": "Hazır",
+    "Waiting": "Bekliyor",
+    "Installing…": "Kuruluyor…",
+    "Try again": "Yeniden dene",
+    "Hear the voice": "Sesi dinle",
+    "Hello! I am ready. What shall we do?": "Merhaba! Ben hazırım. Ne yapalım?",
+    "Your permission": "Senin iznin",
+    "Claude Code asks once whether it may work in the assistant's own, empty folder. Choose “Yes, I trust this folder”.":
+        "Claude Code, asistana ait boş bir klasörde çalışıp çalışamayacağını bir kez sorar. "
+        "“Yes, I trust this folder” seçeneğini seç.",
+    "Open the question": "Soruyu aç",
+    "Permission given": "İzin verildi",
+    "No terminal was found. Run this in one: skytux-voice trust":
+        "Terminal bulunamadı. Bir terminalde şunu çalıştır: skytux-voice trust",
+    "Good to know": "Bilmen gerekenler",
+    "Only SkyTux's four tools: no files, no terminal, no browser extension":
+        "Yalnızca SkyTux'ın dört aracını kullanır; dosya, terminal ve tarayıcı eklentisi yok",
+    "SkyTux asks you before each new application, and only a click counts":
+        "SkyTux her yeni uygulama için sana sorar ve yalnızca tıklaman geçerlidir",
+    "Whoever is heard can give commands, so switch it off when you do not need it":
+        "Sesi duyulan herkes komut verebilir, işin bitince kapat",
+    "Speech goes to Anthropic to become text": "Konuşma, yazıya çevrilmek için Anthropic'e gider",
+    "All set": "Hazırsın",
+    "Click the microphone in the top bar and say:": "Üst bardaki mikrofona tıkla ve de ki:",
+    "Log out and in once, so that GNOME loads the button. Then click the microphone in the top bar and say:":
+        "GNOME düğmeyi yüklesin diye oturumu bir kez kapatıp aç. Sonra üst bardaki mikrofona tıkla ve de ki:",
+    "“Open the file manager.”": "“Dosya yöneticisini aç.”",
+    "“Search for the weather in the browser.”": "“Tarayıcıda hava durumunu ara.”",
+    "“Draw a circle in the drawing program.”": "“Çizim programında bir daire çiz.”",
+    "Log out…": "Oturumu kapat…",
+    "Finish": "Bitir",
+    "Off": "Kapalı",
+    "Click to talk": "Konuşmak için tıkla",
+    "Starting…": "Başlıyor…",
+    "Listening": "Dinliyor",
+    "Just speak": "Konuşman yeterli",
+    "Hearing you": "Seni duyuyor",
+    "Working": "Çalışıyor",
+    "Say “stop” to interrupt": "Durdurmak için “dur” de",
+    "Speaking": "Konuşuyor",
+    "Click to end": "Bitirmek için tıkla",
+    "GNOME has not loaded the button yet. Log out and in once.":
+        "GNOME düğmeyi henüz yüklemedi. Oturumu bir kez kapatıp aç.",
+    "The button in the top bar is switched off.": "Üst bardaki düğme kapalı.",
+    "Switch on": "Aç",
+    "Things to try": "Deneyebileceklerin",
+    "Speech": "Konuşma",
+    "Pause that ends a sentence": "Cümleyi bitiren sessizlik",
+    "Seconds. Longer if you are cut off, shorter for quicker answers":
+        "Saniye. Sözün kesiliyorsa artır, hızlı yanıt için azalt",
+    "Claude": "Claude",
+    "Model": "Model",
+    "Larger models are smarter, slower and use more of your limit.":
+        "Büyük modeller daha akıllı ama daha yavaştır, kotanı da daha çok harcar.",
+    "Haiku: fastest": "Haiku: en hızlı",
+    "Sonnet: balanced": "Sonnet: dengeli",
+    "Opus: smartest": "Opus: en akıllı",
+    "Switch off by itself": "Kendiliğinden kapansın",
+    "Minutes without speech; 0 means never": "Konuşulmayan dakika; 0 hiçbir zaman",
+    "Setup": "Kurulum",
+    "Run the setup assistant again": "Kurulum sihirbazını yeniden çalıştır",
+    "Changes apply the next time you switch it on.": "Değişiklikler bir sonraki açılışta geçerli olur.",
+    "Folder of SkyTux": "SkyTux klasörü",
+    "The voice could not be downloaded": "Ses indirilemedi",
+    "About SkyTux Voice": "SkyTux Voice Hakkında",
+    "Talk with Claude Code about your desktop": "Masaüstünü Claude Code ile konuşarak kullan",
+}
+
+_turkish = (os.environ.get("LANGUAGE") or os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")
+            or os.environ.get("LANG") or "").startswith("tr")
+
+
+def use(language):
+    """The window speaks the language the user does, when it can."""
+    global _turkish
+    _turkish = language == "tr"
+
+
+def _(text):
+    return TR.get(text, text) if _turkish else text

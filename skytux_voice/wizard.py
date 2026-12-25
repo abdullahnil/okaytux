@@ -1,0 +1,371 @@
+"""The setup assistant."""
+import subprocess
+from pathlib import Path
+
+from gi.repository import Adw, GLib, Gtk
+
+from . import checks, config, parts
+from .text import _, use
+from .voices import VOICES
+from .widgets import APP, LanguageRow, MicrophoneRows, SpeakRow, background, button, say
+
+SAFETY = (
+    ("security-high-symbolic", "Only SkyTux's four tools: no files, no terminal, no browser extension"),
+    ("input-mouse-symbolic", "SkyTux asks you before each new application, and only a click counts"),
+    ("audio-input-microphone-symbolic", "Whoever is heard can give commands, so switch it off when you do not need it"),
+    ("network-transmit-symbolic", "Speech goes to Anthropic to become text"),
+)
+
+
+def complete(settings):
+    """Whether the assistant can start: everything the setup does has been done."""
+    voice = VOICES.get(settings["language"]) if settings["speak"] else None
+    return bool(checks.claude() and checks.find_skytux(settings["skytux"]) and checks.trusted() and parts.ready(voice)
+                and checks.extension_state(checks.OURS) in ("active", "new"))
+
+
+class CheckRow(Adw.ActionRow):
+    def __init__(self, title):
+        super().__init__(title=title)
+        self._icon = Gtk.Image(icon_name="content-loading-symbolic")
+        self.add_prefix(self._icon)
+        self._button = None
+
+    def show(self, good, text, label=None, action=None):
+        self.set_subtitle(text)
+        self._icon.set_from_icon_name("object-select-symbolic" if good else "dialog-warning-symbolic")
+        self._icon.set_css_classes(["success" if good else "warning"])
+        if self._button:
+            self.remove(self._button)
+            self._button = None
+        if label:
+            self._button = button(label, action)
+            self.add_suffix(self._button)
+
+
+class Wizard(Adw.Bin):
+    def __init__(self, window, finished):
+        super().__init__()
+        self._window = window
+        self._finished = finished
+        self.settings = config.load()
+        self._pages = Adw.NavigationView()
+        self._timer = 0
+        self._checking = False
+        self.set_child(self._pages)
+        self._pages.connect("notify::visible-page", lambda *_args: self._visit())
+        self._pages.push(self._welcome())
+        self.connect("unrealize", lambda _self: self._unwatch())
+
+    # Pages
+
+    def _page(self, tag, title, text, content, following=None, label=None, first=False):
+        """A page with a heading, its content, and the button to the next page."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=12, margin_bottom=24,
+                      margin_start=12, margin_end=12)
+        if title:
+            box.append(Gtk.Label(label=title, css_classes=["title-1"], wrap=True, justify=Gtk.Justification.CENTER))
+        if text:
+            box.append(Gtk.Label(label=text, wrap=True, justify=Gtk.Justification.CENTER, css_classes=["dim-label"]))
+        for widget in content:
+            box.append(widget)
+        forward = button(label or _("Continue"), lambda: self._next(following), "pill", "suggested-action")
+        forward.set_halign(Gtk.Align.CENTER)
+        forward.set_margin_bottom(24)
+        view = Adw.ToolbarView(content=Gtk.ScrolledWindow(
+            vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER,
+            child=Adw.Clamp(maximum_size=520, child=box, valign=Gtk.Align.CENTER if first else Gtk.Align.START)))
+        view.add_top_bar(Adw.HeaderBar(show_title=False))
+        view.add_bottom_bar(forward)
+        page = Adw.NavigationPage(title=title or _("Welcome"), tag=tag, child=view)
+        page.forward = forward
+        return page
+
+    def _next(self, following):
+        if following:
+            self._pages.push(following())
+        else:
+            self._finished()
+
+    def _welcome(self):
+        text = (_("Click the button in the top bar and just speak. Claude does it in your windows and answers aloud.")
+                + "\n\n" + _("This assistant sets everything up in a few minutes."))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        box.append(Gtk.Image(icon_name=APP, pixel_size=160))
+        box.append(Gtk.Label(label=_("Talk with your computer"), css_classes=["title-1"], wrap=True,
+                             justify=Gtk.Justification.CENTER))
+        box.append(Gtk.Label(label=text, wrap=True, justify=Gtk.Justification.CENTER))
+        return self._page("welcome", "", "", [box], self._needs, _("Get started"), first=True)
+
+    def _needs(self):
+        group = Adw.PreferencesGroup()
+        self._rows = {}
+        for name, title in (("desktop", "GNOME 50"), ("sound", _("Sound")), ("claude", "Claude Code"),
+                            ("account", _("Claude account")), ("skytux", "SkyTux"),
+                            ("extension", _("SkyTux extension"))):
+            self._rows[name] = CheckRow(title)
+            group.add(self._rows[name])
+        page = self._page("needs", _("What you need"), _("Checked again by itself while this page is open."),
+                          [group], self._speech)
+        page.forward.set_sensitive(False)
+        return page
+
+    def _speech(self):
+        settings = self.settings
+        speak = SpeakRow(settings["language"], settings["speak"], lambda active: self._save(speak=active))
+
+        def language(code):
+            self._save(language=code)
+            speak.show_language(code)
+
+        first = Adw.PreferencesGroup()
+        first.add(LanguageRow(settings["language"], language))
+        first.add(speak.row)
+        rows = MicrophoneRows(settings["microphone"], lambda name: self._save(microphone=name))
+        second = Adw.PreferencesGroup(
+            description=_("With a Bluetooth headset, music sounds worse while its microphone is on."))
+        second.add(rows.choice)
+        second.add(rows.test)
+        return self._page("speech", _("Language and voice"), _("What you speak, and what Claude answers in."),
+                          [first, second], self._download)
+
+    def _download(self):
+        voice = self._voice()
+        group = Adw.PreferencesGroup()
+        self._steps = []
+        for title, text, work, ready in (
+            (_("Speech software"), "Piper, ONNX Runtime · ~180 MB",
+             lambda progress: parts.install_packages(), parts.packages_ready),
+            (_("Speech detection"), _("Finds speech on your computer, so the rest of the room is not sent"),
+             parts.install_detector, parts.DETECTOR.exists),
+            (_("Voice"), f"{voice.name} · {voice.size // 10**6} MB" if voice else "",
+             lambda progress: parts.install_voice(voice, progress), lambda: parts.voice_ready(voice)),
+        ):
+            if not text:
+                continue
+            row = Adw.ActionRow(title=title, subtitle=text)
+            bar = Gtk.ProgressBar(valign=Gtk.Align.CENTER, width_request=110, visible=False)
+            state = Gtk.Label(label=_("Waiting"), css_classes=["dim-label"])
+            row.add_suffix(bar)
+            row.add_suffix(state)
+            group.add(row)
+            self._steps.append((row, bar, state, work, ready))
+        self._problem = Gtk.Label(wrap=True, selectable=True, css_classes=["error"], visible=False)
+        self._again = button(_("Try again"), lambda: self._install(), "pill")
+        self._again.set_halign(Gtk.Align.CENTER)
+        self._again.set_visible(False)
+        self._hear = button(_("Hear the voice"), self._play, "pill")
+        self._hear.set_halign(Gtk.Align.CENTER)
+        self._hear.set_visible(False)
+        page = self._page("download", _("Download"), _("Every model file is checked after the download."),
+                          [group, self._problem, self._again, self._hear], self._trust)
+        page.forward.set_sensitive(False)
+        self._download_page = page
+        return page
+
+    def _trust(self):
+        self._trust_row = CheckRow("Claude Code")
+        group = Adw.PreferencesGroup()
+        group.add(self._trust_row)
+        facts = Adw.PreferencesGroup(title=_("Good to know"))
+        for icon, text in SAFETY:
+            row = Adw.ActionRow(title=_(text), title_lines=0)
+            row.add_prefix(Gtk.Image(icon_name=icon))
+            facts.add(row)
+        page = self._page("trust", _("Your permission"),
+                          _("Claude Code asks once whether it may work in the assistant's own, empty folder. "
+                            "Choose “Yes, I trust this folder”."), [group, facts], self._ready)
+        page.forward.set_sensitive(False)
+        return page
+
+    def _ready(self):
+        loaded = checks.extension_state(checks.OURS) == "active"
+        text = (_("Click the microphone in the top bar and say:") if loaded else
+                _("Log out and in once, so that GNOME loads the button. Then click the microphone in the top bar and say:"))
+        content = [Gtk.Image(icon_name="object-select-symbolic", pixel_size=72, css_classes=["success"]), examples()]
+        if not loaded:
+            leave = button(_("Log out…"), lambda: subprocess.Popen(["gnome-session-quit", "--logout"]), "pill")
+            leave.set_halign(Gtk.Align.CENTER)
+            content.append(leave)
+        return self._page("ready", _("All set"), text, content, None, _("Finish"))
+
+    # What the pages do
+
+    def _save(self, **changes):
+        self.settings = config.save(changes)
+        use(self.settings["language"])
+
+    def _voice(self):
+        return VOICES.get(self.settings["language"]) if self.settings["speak"] else None
+
+    def _visit(self):
+        self._unwatch()
+        page = self._pages.get_visible_page()
+        tag = page and page.get_tag()
+        if tag == "needs":
+            self._watch(self._check_needs, self._show_needs, 2500)
+        elif tag == "download":
+            self._install()
+        elif tag == "trust":
+            self._watch(checks.trusted, self._show_trust, 1000)
+        elif tag == "ready":
+            checks.enable_extension(checks.OURS)
+
+    def _watch(self, look, show, interval):
+        """Looks now and then again and again, in the background, while the page is open."""
+        page = self._pages.get_visible_page()
+        self._checking = False
+
+        def shown(result):
+            self._checking = False
+            if self._pages.get_visible_page() is page:
+                show(page, result)
+
+        def failed(error):
+            self._checking = False
+            print(f"skytux-voice: {error}")
+
+        def again():
+            if not self._checking:
+                self._checking = True
+                background(look, shown, failed)
+            return True
+
+        again()
+        self._timer = GLib.timeout_add(interval, again)
+
+    def _unwatch(self):
+        if self._timer:
+            GLib.source_remove(self._timer)
+            self._timer = 0
+
+    def _check_needs(self):
+        skytux = checks.find_skytux(self.settings["skytux"])
+        return {"desktop": checks.shell_version(), "sound": checks.has_sound(), "claude": checks.claude(),
+                "account": checks.signed_in(), "skytux": skytux, "extension": checks.extension_state(checks.SKYTUX)}
+
+    def _show_needs(self, page, found):
+        rows = self._rows
+        version = found["desktop"]
+        rows["desktop"].show(bool(version and version >= 50), _("Version {n} is running").format(n=version) if version
+                             else _("This desktop is not supported"))
+        rows["sound"].show(found["sound"], _("PipeWire is there") if found["sound"] else
+                           _("Install the package pipewire-utils (Fedora) or pipewire-bin (Ubuntu)"))
+        if found["claude"]:
+            rows["claude"].show(True, _("Installed"))
+        else:
+            rows["claude"].show(False, _("Not installed"), _("How to install"),
+                                lambda: self._open("https://code.claude.com/docs/en/setup"))
+        if found["account"]:
+            rows["account"].show(True, _("Signed in with claude.ai"))
+        else:
+            rows["account"].show(False, _("Dictation needs a claude.ai account; an API key is not enough"),
+                                 _("Sign in") if found["claude"] else None,
+                                 lambda: checks.open_terminal(found["claude"], "auth", "login"))
+        folder = found["skytux"]
+        if folder:
+            if folder != self.settings["skytux"]:
+                self._save(skytux=folder)
+            rows["skytux"].show(True, folder)
+        else:
+            rows["skytux"].show(False, _("Not found. It is what lets Claude use your windows"), _("Choose folder"),
+                                self._choose_skytux)
+        state = found["extension"]
+        if state in ("active", "new"):
+            rows["extension"].show(True, _("Installed"))
+        else:
+            rows["extension"].show(False, _("Not installed"), _("Switch on") if folder else None,
+                                   lambda: self._install_skytux_extension(folder, state))
+        page.forward.set_sensitive(all((version and version >= 50, found["sound"], found["claude"], found["account"],
+                                        folder, state in ("active", "new"))))
+
+    def _open(self, address):
+        Gtk.UriLauncher(uri=address).launch(self._window, None, None)
+
+    def _choose_skytux(self):
+        def chosen(dialog, result):
+            try:
+                folder = dialog.select_folder_finish(result).get_path()
+            except GLib.Error:
+                return
+            if checks.is_skytux(folder):
+                self._save(skytux=folder)
+            else:
+                self._window.toast(_("This is not the folder of SkyTux"))
+
+        Gtk.FileDialog(title=_("Folder of SkyTux")).select_folder(self._window, None, chosen)
+
+    def _install_skytux_extension(self, folder, state):
+        if state == "missing":
+            checks.install_extension(checks.SKYTUX, f"{folder}/gnome-extension")
+        checks.enable_extension(checks.SKYTUX)
+
+    def _install(self):
+        self._problem.set_visible(False)
+        self._again.set_visible(False)
+        steps = iter(self._steps)
+
+        def step():
+            current = next(steps, None)
+            if current is None:
+                self._download_page.forward.set_sensitive(True)
+                self._hear.set_visible(self._voice() is not None)
+                return
+            _row, bar, state, work, ready = current
+            running = [True]
+
+            def finish(_result=None):
+                running[0] = False
+                bar.set_visible(False)
+                state.set_label(_("Ready"))
+                state.set_css_classes(["success"])
+                step()
+
+            def failed(error):
+                running[0] = False
+                bar.set_visible(False)
+                state.set_label(_("Waiting"))
+                self._problem.set_label(str(error))
+                self._problem.set_visible(True)
+                self._again.set_visible(True)
+
+            if ready():
+                finish()
+                return
+            known = [0.0]
+            bar.set_visible(True)
+            state.set_label(_("Installing…"))
+
+            def draw():
+                if running[0]:
+                    bar.set_fraction(known[0]) if known[0] else bar.pulse()
+                return running[0]
+
+            GLib.timeout_add(120, draw)
+            background(lambda: work(lambda part: known.__setitem__(0, part)), finish, failed)
+
+        step()
+
+    def _play(self):
+        self._hear.set_sensitive(False)
+        greeting = _("Hello! I am ready. What shall we do?")
+        say(self._voice(), greeting, lambda: self._hear.set_sensitive(True))
+
+    def _show_trust(self, page, given):
+        if given:
+            self._trust_row.show(True, _("Permission given"))
+        else:
+            self._trust_row.show(False, str(checks.FOLDER).replace(str(Path.home()), "~", 1), _("Open the question"), self._ask_trust)
+        page.forward.set_sensitive(given)
+
+    def _ask_trust(self):
+        if not checks.open_terminal(parts.REQUIREMENTS.parent / "skytux-voice", "trust"):
+            self._window.toast(_("No terminal was found. Run this in one: skytux-voice trust"))
+
+
+def examples():
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    for text in ("“Open the file manager.”", "“Search for the weather in the browser.”",
+                 "“Draw a circle in the drawing program.”"):
+        box.append(Gtk.Label(label=_(text), wrap=True, justify=Gtk.Justification.CENTER, css_classes=["voice-example"]))
+    return box

@@ -14,8 +14,6 @@ import threading
 import time
 from pathlib import Path
 
-import pyte
-
 from .config import DATA
 
 FOLDER = DATA / "session"
@@ -84,6 +82,8 @@ def environment(microphone):
 
 class Session:
     def __init__(self, settings, microphone, hooks, on_exit, resume=None):
+        import pyte  # not there yet when the window uses this module
+
         arguments = command(settings, hooks, resume)
         env = environment(microphone)
         FOLDER.mkdir(parents=True, exist_ok=True)

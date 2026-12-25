@@ -1,0 +1,251 @@
+"""The application: the setup assistant at first, then a page to talk on and one with the settings."""
+import json
+
+from . import checks, config, parts, text  # noqa: F401
+from .widgets import (APP, LanguageRow, MicrophoneRows, SpeakRow, background, button, load_css)
+from .wizard import Wizard, complete, examples
+
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+
+from .text import _
+from .voices import VOICES
+
+VERSION = "0.2.0"
+PANEL = ("org.gnome.Shell", "/io/github/abdullahnil/SkyTuxVoice", "io.github.abdullahnil.SkyTuxVoice")
+
+STATES = {
+    "off": ("audio-input-microphone-symbolic", "Off", "Click to talk"),
+    "starting": ("content-loading-symbolic", "Starting…", ""),
+    "listening": ("audio-input-microphone-symbolic", "Listening", "Just speak"),
+    "hearing": ("audio-input-microphone-symbolic", "Hearing you", ""),
+    "thinking": ("content-loading-symbolic", "Working", "Say “stop” to interrupt"),
+    "speaking": ("audio-volume-high-symbolic", "Speaking", "Click to end"),
+}
+
+MODELS = (("haiku", "Haiku: fastest"), ("sonnet", "Sonnet: balanced"), ("opus", "Opus: smartest"))
+
+
+class TalkPage(Gtk.Box):
+    """Shows what the button in the panel does. The panel runs the assistant; this page only asks it to."""
+
+    def __init__(self, window):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self._window = window
+        self._bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        self._count = -1
+        self._banner = Adw.Banner()
+        self._banner.connect("button-clicked", lambda _banner: self._repair())
+        self.append(self._banner)
+
+        self._icon = Gtk.Image()
+        self._talk = Gtk.Button(child=self._icon, css_classes=["circular", "voice-talk"])
+        self._talk.connect("clicked", lambda _button: self._toggle())
+        self._halo = Gtk.Box(halign=Gtk.Align.CENTER, css_classes=["voice-halo"], margin_top=18)
+        self._halo.append(self._talk)
+        self._title = Gtk.Label(css_classes=["title-2"], margin_top=6)
+        self._hint = Gtk.Label(css_classes=["dim-label"], margin_bottom=12)
+        for widget in (self._halo, self._title, self._hint):
+            self.append(widget)
+
+        self._messages = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=6, margin_bottom=18,
+                                 margin_start=18, margin_end=18, valign=Gtk.Align.END)
+        self._scroller = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                            child=Adw.Clamp(maximum_size=560, child=self._messages))
+        empty = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER, margin_start=18,
+                        margin_end=18, margin_bottom=24)
+        empty.append(Gtk.Label(label=_("Things to try"), css_classes=["heading", "dim-label"]))
+        empty.append(examples())
+        self._stack = Gtk.Stack(vexpand=True, transition_type=Gtk.StackTransitionType.CROSSFADE)
+        self._stack.add_named(empty, "empty")
+        self._stack.add_named(self._scroller, "messages")
+        self.append(self._stack)
+        # New messages are at the end.
+        adjustment = self._scroller.get_vadjustment()
+        adjustment.connect("changed", lambda _a: adjustment.set_value(adjustment.get_upper()))
+
+        self._bus.signal_subscribe(PANEL[0], PANEL[2], "Changed", PANEL[1], None, Gio.DBusSignalFlags.NONE,
+                                   lambda *args: self._show(json.loads(args[5].unpack()[0])))
+        self._show({"state": "off", "messages": []})
+        self.refresh()
+
+    def _ask(self, method, done, failed):
+        def finished(bus, result):
+            try:
+                answer = bus.call_finish(result).unpack()
+            except GLib.Error:
+                failed()
+            else:
+                done(*answer)
+
+        self._bus.call(*PANEL, method, None, None, Gio.DBusCallFlags.NONE, 3000, None, finished)
+
+    def refresh(self):
+        def there(status):
+            self._banner.set_revealed(False)
+            self._talk.set_sensitive(True)
+            self._show(json.loads(status))
+
+        def missing():
+            self._talk.set_sensitive(False)
+            off = checks.extension_state(checks.OURS) == "off"
+            self._banner.set_title(_("The button in the top bar is switched off.") if off else
+                                   _("GNOME has not loaded the button yet. Log out and in once."))
+            self._banner.set_button_label(_("Switch on") if off else None)
+            self._banner.set_revealed(True)
+
+        self._ask("Status", there, missing)
+
+    def _repair(self):
+        checks.enable_extension(checks.OURS)
+        GLib.timeout_add(700, lambda: self.refresh() and False)
+
+    def _toggle(self):
+        self._ask("Toggle", lambda *_answer: None, self.refresh)
+
+    def _show(self, status):
+        state = status["state"] if status["state"] in STATES else "off"
+        icon, title, hint = STATES[state]
+        self._icon.set_from_icon_name(icon)
+        self._title.set_label(_(title))
+        self._hint.set_label(_(hint) if hint else "")
+        self._talk.set_css_classes(["circular", "voice-talk", *(["on"] if state != "off" else [])])
+        self._talk.set_tooltip_text(_("Click to talk") if state == "off" else _("Click to end"))
+        self._halo.set_css_classes(["voice-halo", state])
+        messages = status["messages"]
+        if len(messages) == self._count and state != "off":
+            return
+        self._count = len(messages)
+        while child := self._messages.get_first_child():
+            self._messages.remove(child)
+        for who, words in messages:
+            label = Gtk.Label(label=words, wrap=True, selectable=True, xalign=0, natural_wrap_mode=Gtk.NaturalWrapMode.WORD,
+                              halign=Gtk.Align.END if who == "you" else Gtk.Align.START, max_width_chars=46,
+                              css_classes=["voice-bubble", *({"you": ["mine"], "error": ["problem"]}.get(who, []))])
+            self._messages.append(label)
+        self._stack.set_visible_child_name("messages" if messages else "empty")
+
+
+class SettingsPage(Adw.PreferencesPage):
+    def __init__(self, window):
+        super().__init__()
+        self._window = window
+        settings = window.settings
+
+        speech = Adw.PreferencesGroup(title=_("Speech"), description=_("Changes apply the next time you switch it on."))
+        self._speak = SpeakRow(settings["language"], settings["speak"], lambda active: self._voice(speak=active))
+        speech.add(LanguageRow(settings["language"], lambda code: self._voice(language=code)))
+        speech.add(self._speak.row)
+        rows = MicrophoneRows(settings["microphone"], lambda name: self._save(microphone=name))
+        speech.add(rows.choice)
+        speech.add(rows.test)
+        speech.add(self._number("pause", _("Pause that ends a sentence"),
+                                _("Seconds. Longer if you are cut off, shorter for quicker answers"), 0.4, 3, 0.1, 1))
+        self.add(speech)
+
+        claude = Adw.PreferencesGroup(
+            title="Claude", description=_("Larger models are smarter, slower and use more of your limit."))
+        names = [name for name, _label in MODELS]
+        labels = [_(label) for _name, label in MODELS]
+        if settings["model"] not in names:  # set by hand in the file
+            names.append(settings["model"])
+            labels.append(settings["model"])
+        model = Adw.ComboRow(title=_("Model"), model=Gtk.StringList.new(labels))
+        model.set_selected(names.index(settings["model"]))
+        model.connect("notify::selected", lambda *_args: self._save(model=names[model.get_selected()]))
+        claude.add(model)
+        claude.add(self._number("idle_minutes", _("Switch off by itself"), _("Minutes without speech; 0 means never"),
+                                0, 120, 1, 0))
+        self.add(claude)
+
+        setup = Adw.PreferencesGroup(title=_("Setup"))
+        again = Adw.ButtonRow(title=_("Run the setup assistant again"), end_icon_name="go-next-symbolic")
+        again.connect("activated", lambda _row: window.show_wizard())
+        setup.add(again)
+        self.add(setup)
+
+    def _number(self, key, title, subtitle, lowest, highest, step, digits):
+        row = Adw.SpinRow.new_with_range(lowest, highest, step)
+        row.set_title(title)
+        row.set_subtitle(subtitle)
+        row.set_digits(digits)
+        row.set_value(self._window.settings[key])
+        row.connect("notify::value", lambda *_args: self._save(**{key: round(row.get_value(), digits) if digits
+                                                                  else int(row.get_value())}))
+        return row
+
+    def _save(self, **changes):
+        self._window.settings = config.save(changes)
+
+    def _voice(self, **changes):
+        self._save(**changes)
+        settings = self._window.settings
+        self._speak.show_language(settings["language"])
+        voice = VOICES.get(settings["language"]) if settings["speak"] else None
+        if not parts.voice_ready(voice):
+            toast = self._window.toast(f"{voice.name}: {_('Installing…')}", 0)
+            background(lambda: parts.install_voice(voice),
+                       lambda _result: (toast.dismiss(), self._window.toast(f"{voice.name}: {_('Ready')}")),
+                       lambda _error: (toast.dismiss(), self._window.toast(_("The voice could not be downloaded"))))
+
+
+class Window(Adw.ApplicationWindow):
+    def __init__(self, app, setup):
+        super().__init__(application=app, title="SkyTux Voice", default_width=560, default_height=720,
+                         width_request=360, height_request=480)
+        self.settings = config.load()
+        text.use(self.settings["language"])
+        self._toasts = Adw.ToastOverlay()
+        self.set_content(self._toasts)
+        self._talk = None
+        if setup or not complete(self.settings):
+            self.show_wizard()
+        else:
+            self._show_main()
+        self.connect("notify::is-active", lambda *_args: self._talk and self._talk.refresh())
+
+    def toast(self, words, seconds=5):
+        toast = Adw.Toast(title=words, timeout=seconds)
+        self._toasts.add_toast(toast)
+        return toast
+
+    def show_wizard(self):
+        self._talk = None
+        self._toasts.set_child(Wizard(self, self._show_main))
+
+    def _show_main(self):
+        self.settings = config.load()
+        text.use(self.settings["language"])
+        self._talk = TalkPage(self)
+        stack = Adw.ViewStack()
+        stack.add_titled_with_icon(self._talk, "talk", _("Talk"), "audio-input-microphone-symbolic")
+        stack.add_titled_with_icon(SettingsPage(self), "settings", _("Settings"), "emblem-system-symbolic")
+        header = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE))
+        about = Gtk.Button(icon_name="help-about-symbolic", tooltip_text=_("About SkyTux Voice"))
+        about.connect("clicked", lambda _button: self._about())
+        header.pack_end(about)
+        view = Adw.ToolbarView(content=stack)
+        view.add_top_bar(header)
+        self._toasts.set_child(view)
+
+    def _about(self):
+        Adw.AboutDialog(application_name="SkyTux Voice", application_icon=APP, version=VERSION,
+                        developer_name="abdullahnil", comments=_("Talk with Claude Code about your desktop"),
+                        license_type=Gtk.License.GPL_3_0).present(self)
+
+
+def main(setup=False):
+    app = Adw.Application(application_id=APP, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+
+    def run(_app, line):
+        window = app.get_active_window()
+        wants_setup = "--setup" in line.get_arguments()
+        if window is None:
+            load_css()
+            window = Window(app, wants_setup)
+        elif wants_setup:
+            window.show_wizard()
+        window.present()
+        return 0
+
+    app.connect("command-line", run)
+    return app.run(["skytux-voice", *(["--setup"] if setup else [])])

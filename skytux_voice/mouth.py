@@ -18,14 +18,14 @@ def plain(text):
 
 
 class Mouth:
-    def __init__(self, speaker):
+    def __init__(self, name):
         self._voice = None
         self._process = None
         self._stopped = False
         self._lock = threading.Lock()
-        if speaker:
+        if name:
             from piper_tts import PiperVoice
-            self._voice = PiperVoice.load(str(DATA / "voices" / f"{speaker}.onnx"))
+            self._voice = PiperVoice.load(str(DATA / "voices" / f"{name}.onnx"))
 
     def say(self, text):
         """Returns when everything has been heard."""

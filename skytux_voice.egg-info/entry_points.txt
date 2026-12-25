@@ -1,0 +1,2 @@
+[console_scripts]
+skytux-voice = skytux_voice.__main__:main

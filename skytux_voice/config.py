@@ -3,12 +3,14 @@ import locale
 import os
 from pathlib import Path
 
+from .voices import LANGUAGES
+
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "skytux-voice"
 FILE = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "skytux-voice/config.json"
 
 DEFAULTS = {
     "language": "",  # such as tr; empty means the language of the desktop
-    "speaker": "tr_TR-dfki-medium",  # a Piper voice in DATA/voices; empty means no spoken replies
+    "speak": True,  # read the replies out
     "model": "sonnet",
     "effort": "low",
     "microphone": "",  # the name of a PipeWire source; empty means the default one
@@ -18,12 +20,25 @@ DEFAULTS = {
 }
 
 
+def desktop_language():
+    return (locale.getlocale()[0] or os.environ.get("LANG") or "en")[:2].lower()
+
+
 def load(file=FILE):
     try:
         own = json.loads(file.read_text("utf-8"))
     except FileNotFoundError:
         own = {}
     settings = {**DEFAULTS, **{key: value for key, value in own.items() if key in DEFAULTS}}
-    if not settings["language"]:
-        settings["language"] = (locale.getlocale()[0] or os.environ.get("LANG") or "en")[:2].lower()
+    if settings["language"] not in LANGUAGES:
+        settings["language"] = desktop_language() if desktop_language() in LANGUAGES else "en"
+    return settings
+
+
+def save(changes, file=FILE):
+    settings = {**load(file), **changes}
+    file.parent.mkdir(parents=True, exist_ok=True)
+    part = file.with_suffix(".part")
+    part.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n", "utf-8")
+    part.replace(file)
     return settings

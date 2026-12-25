@@ -1,0 +1,30 @@
+#!/usr/bin/python3
+"""skytux-voice: the window. skytux-voice listen: what the button in the panel runs."""
+import os
+import sys
+
+from skytux_voice.config import DATA
+
+
+def main():
+    if sys.argv[1:] == ["listen"]:
+        python = str(DATA / "venv/bin/python")
+        if sys.executable != python:
+            if not os.path.exists(python):
+                print('{"state": "off", "setup": true}', flush=True)
+                return 1
+            os.execv(python, [python, "-B", os.path.realpath(__file__), "listen"])
+        from skytux_voice import assistant
+        return assistant.main()
+    if sys.argv[1:] == ["trust"]:
+        from skytux_voice import checks
+        return checks.ask_trust()
+    if sys.argv[1:] in ([], ["--setup"]):
+        from skytux_voice import window
+        return window.main(sys.argv[1:] == ["--setup"])
+    print("Usage: skytux-voice [--setup]", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

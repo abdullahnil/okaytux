@@ -1,3 +1,5 @@
+<img src="docs/logo.png" width="128" align="right" alt="">
+
 # SkyTux Voice
 
 Talk with Claude Code about your GNOME desktop. A button in the panel switches it on; from then on you just speak.
@@ -18,27 +20,22 @@ A conversation is remembered for 30 minutes after that.
 
 ## Install
 
-Needs GNOME 50, PipeWire, Python 3.11+, SkyTux with its GNOME extension, and Claude Code signed in with a **claude.ai
-account**. Dictation does not work with an API key.
+    ./install.sh
 
-    ./install.sh /path/to/skytux
-    skytux-voice setup        # answer Yes once, then /exit
+It opens a setup assistant, which checks what is needed, lets you choose the language, voice and microphone, downloads
+the speech models and asks for Claude Code's permission. You log out and in once at the end.
 
-Then log out and in, and enable the extension `skytux-voice@abdullahnil.github.io`.
+<img src="docs/setup.png" width="280" alt="The setup assistant"> <img src="docs/window.png" width="280" alt="The window with a conversation">
+
+You need GNOME 50, PipeWire, Python 3.11+, SkyTux, and Claude Code signed in with a **claude.ai account**. Dictation does
+not work with an API key. `./uninstall.sh` removes it.
+
+20 languages can be spoken. Replies are read out in all of them but Japanese; the assistant shows the licence of each
+voice. Those for Turkish, Hindi, Indonesian and Korean are not for commercial use.
 
 ## Settings
 
-`~/.config/skytux-voice/config.json`, all optional:
-
-| Key | Default | |
-| - | - | - |
-| `language` | that of the desktop | What you speak, such as `tr` |
-| `speaker` | `tr_TR-dfki-medium` | A Piper voice in `~/.local/share/skytux-voice/voices`; `""` for silence. Only the Turkish one is installed. |
-| `model`, `effort` | `sonnet`, `low` | Passed to Claude Code |
-| `microphone` | the default one | The name of a PipeWire source (`pactl list short sources`) |
-| `pause` | `1.0` | Seconds of silence that end a sentence |
-| `idle_minutes` | `5` | Switches itself off after this long without speech; `0` never |
-| `skytux` | | The folder of SkyTux |
+They are in the window. The file is `~/.config/skytux-voice/config.json`; `effort` (`low`) can only be changed there.
 
 ## Safety
 
@@ -46,14 +43,18 @@ Then log out and in, and enable the extension `skytux-voice@abdullahnil.github.i
 - SkyTux still asks in its own window before an application is used. Only a click answers it, never a voice.
 - **Whoever is heard can give commands**, also a video. Switch it off when you do not need it. Locking the screen
   switches it off.
+- Other programs of yours can press the button too, over D-Bus. The panel always shows when it listens.
 - Speech of others in the room goes to Anthropic too while it is on.
 
 ## Limits
 
 - It drives Claude Code's terminal interface. A new version of that may break it.
-- With a Bluetooth headset, using its microphone lowers the sound quality while it is on. Set `microphone` to another one.
-- The voice `tr_TR-dfki-medium` is licensed CC BY-NC-SA 4.0: not for commercial use.
+- With a Bluetooth headset, using its microphone lowers the sound quality while it is on. Choose another one in the settings.
 
 ## Develop
 
     ~/.local/share/skytux-voice/venv/bin/python -m unittest
+
+## Licence
+
+GPL-3.0, like SkyTux and Piper.

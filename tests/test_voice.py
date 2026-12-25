@@ -3,7 +3,7 @@ import unittest
 from unittest import mock
 
 from skytux_voice import config, session
-from skytux_voice.__main__ import is_stop
+from skytux_voice.assistant import is_stop
 from skytux_voice.ears import BEFORE, STARTS, Splitter
 from skytux_voice.mouth import plain
 
