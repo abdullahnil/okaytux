@@ -11,7 +11,9 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {REST, draw, pose} from './penguin.js';
 import {Screen} from './screen.js';
 
-const PROGRAM = GLib.build_filenamev([GLib.get_user_data_dir(), 'okaytux', 'app', 'bin', 'okaytux']);
+// A package puts both this file and the program into the system, install.sh puts both into the home folder.
+const PROGRAM = import.meta.url.startsWith('file:///usr/') ? '/usr/bin/okaytux'
+    : GLib.build_filenamev([GLib.get_user_data_dir(), 'okaytux', 'app', 'bin', 'okaytux']);
 const SETTINGS = GLib.build_filenamev([GLib.get_user_config_dir(), 'okaytux', 'config.json']);
 const APP = 'io.github.abdullahnil.OkayTux';
 const PATH = '/io/github/abdullahnil/OkayTux';

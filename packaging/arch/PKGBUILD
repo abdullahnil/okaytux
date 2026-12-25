@@ -1,0 +1,18 @@
+# Maintainer: abdullahnil <https://github.com/abdullahnil>
+# packaging/arch/build.sh fills in the version and makes the source archive from this checkout.
+pkgname=okaytux
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Talk with Claude Code about your GNOME desktop"
+arch=('any')
+url="https://okaytux.abdullahnil.com"
+license=('GPL-3.0-or-later')
+depends=('python' 'python-gobject' 'python-pillow' 'gnome-shell>=1:50' 'gtk4' 'libadwaita' 'gtk3' 'gst-plugins-base-libs'
+         'gst-plugin-pipewire' 'pipewire-audio' 'hicolor-icon-theme')
+optdepends=('uv: fetches a Python that fits when the one of the system is too new for the speech software')
+source=("okaytux.tar.gz")
+sha256sums=('@SUM@')
+
+package() {
+    sh okaytux/packaging/tree.sh "$pkgdir"
+}

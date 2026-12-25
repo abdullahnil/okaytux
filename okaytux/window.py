@@ -11,7 +11,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 from .text import _
 from .voices import VOICES
 
-VERSION = "0.8.0"
+VERSION = "0.8.1"
 SKYTUX = "https://github.com/Yusuf-Yonturk/skytux"
 PANEL = ("org.gnome.Shell", "/io/github/abdullahnil/OkayTux", "io.github.abdullahnil.OkayTux")
 

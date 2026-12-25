@@ -1,0 +1,12 @@
+Package: okaytux
+Version: @VERSION@
+Section: gnome
+Priority: optional
+Architecture: all
+Maintainer: abdullahnil <https://github.com/abdullahnil>
+Depends: python3 (>= 3.11), python3-venv, python3-gi, python3-pil, gnome-shell (>= 50~), gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.8~), gir1.2-gtk-3.0, gir1.2-gst-plugins-base-1.0, gstreamer1.0-plugins-base, gstreamer1.0-pipewire, pipewire-bin
+Homepage: https://okaytux.abdullahnil.com
+Description: Talk with Claude Code about your GNOME desktop
+ A penguin in the GNOME panel or a keyboard shortcut switches it on; from then on
+ you just speak. Claude Code works in your windows, through the included SkyTux by
+ Yusuf Yonturk, and the answer is read out. Claude Code is not included.

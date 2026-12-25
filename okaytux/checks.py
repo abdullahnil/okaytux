@@ -143,7 +143,9 @@ def extension_state(uuid):
 
 
 def extension_folder(uuid):
-    return Path(GLib.get_user_data_dir()) / "gnome-shell/extensions" / uuid
+    """Where it is installed. GNOME prefers one in the home folder to one of the system."""
+    places = [Path(base) / "gnome-shell/extensions" / uuid for base in (GLib.get_user_data_dir(), *GLib.get_system_data_dirs())]
+    return next((place for place in places if (place / "metadata.json").exists()), places[0])
 
 
 def extension_differs(uuid, source):
@@ -153,7 +155,7 @@ def extension_differs(uuid, source):
 
 
 def install_extension(uuid, source):
-    shutil.copytree(source, extension_folder(uuid), dirs_exist_ok=True)
+    shutil.copytree(source, Path(GLib.get_user_data_dir()) / "gnome-shell/extensions" / uuid, dirs_exist_ok=True)
 
 
 def enable_extension(uuid):

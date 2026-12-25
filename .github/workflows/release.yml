@@ -1,0 +1,72 @@
+# Builds the packages and publishes a release when a version tag (v1.2.3) is pushed.
+# Run by hand (Actions, Release, Run workflow) it only builds them and keeps them as an artifact.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag, the app and the extension have the same version
+        run: |
+          version=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' okaytux/window.py)
+          grep -q "\"version-name\": \"$version\"" extension/metadata.json
+          [ "$GITHUB_REF_TYPE" != tag ] || { [ "$GITHUB_REF_NAME" = "v$version" ] && [ -f "packaging/notes/$version.md" ]; }
+
+  test:
+    uses: ./.github/workflows/test.yml
+
+  rpm-deb:
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    container: fedora:44
+    steps:
+      - run: dnf install -y -q rpm-build dpkg
+      - uses: actions/checkout@v7
+      - run: sh packaging/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rpm-deb
+          path: dist/
+          if-no-files-found: error
+
+  arch:
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed base-devel git
+      - uses: actions/checkout@v7
+      - run: sh packaging/arch/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arch
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: [rpm-deb, arch]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum okaytux.* > SHA256SUMS && cat SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" --title "OkayTux ${GITHUB_REF_NAME#v}" \
+            --notes-file "packaging/notes/${GITHUB_REF_NAME#v}.md" dist/*
