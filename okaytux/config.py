@@ -11,12 +11,13 @@ INCLUDED = Path(__file__).resolve().parent.parent / "vendor/skytux"
 
 DEFAULTS = {
     "language": "",  # such as tr; empty means the language of the desktop
-    "speak": True,  # read the replies out
+    "speak": True,  # read the replies out; otherwise they appear as text on the screen
     "model": "sonnet",
     "effort": "low",
     "microphone": "",  # the name of a PipeWire source; empty means the default one
     "pause": 1.0,  # seconds of silence that end a sentence
     "shortcut": "<Control><Alt>o",  # switches the listening on and off; empty means none
+    "position": "right",  # of the penguin in the panel: far-left, left, right or far-right
     "idle_minutes": 5,  # listening ends after so long without speech
     "skytux": "",  # the folder of another SkyTux, to use instead of the included one
 }

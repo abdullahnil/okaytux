@@ -2,7 +2,7 @@
 import json
 
 from . import checks, config, parts, text  # noqa: F401
-from .widgets import (APP, LanguageRow, MicrophoneRows, SpeakRow, background, button, load_css)
+from .widgets import (APP, LanguageRow, MicrophoneRows, SilentRow, background, button, load_css)
 from .wizard import Wizard, complete, examples
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
@@ -10,7 +10,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 from .text import _
 from .voices import VOICES
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 SKYTUX = "https://github.com/Yusuf-Yonturk/skytux"
 PANEL = ("org.gnome.Shell", "/io/github/abdullahnil/OkayTux", "io.github.abdullahnil.OkayTux")
 
@@ -23,6 +23,7 @@ STATES = {
     "speaking": ("audio-volume-high-symbolic", "Speaking", "Click to end"),
 }
 
+PLACES = (("far-left", "Far left"), ("left", "Left"), ("right", "Right"), ("far-right", "Far right"))
 MODELS = (("haiku", "Haiku: fastest"), ("sonnet", "Sonnet: balanced"), ("opus", "Opus: smartest"))
 
 
@@ -221,10 +222,10 @@ class SettingsPage(Adw.PreferencesPage):
         self._window = window
         settings = window.settings
 
-        speech = Adw.PreferencesGroup(title=_("Speech"), description=_("Changes apply the next time you switch it on."))
-        self._speak = SpeakRow(settings["language"], settings["speak"], lambda active: self._voice(speak=active))
+        speech = Adw.PreferencesGroup(title=_("Speech"), description=_("Language, microphone and pause change the next time you switch it on."))
+        self._silent = SilentRow(settings["language"], not settings["speak"], lambda active: self._voice(speak=not active))
         speech.add(LanguageRow(settings["language"], lambda code: self._voice(language=code)))
-        speech.add(self._speak.row)
+        speech.add(self._silent.row)
         rows = MicrophoneRows(settings["microphone"], lambda name: self._save(microphone=name))
         speech.add(rows.choice)
         speech.add(rows.test)
@@ -232,6 +233,14 @@ class SettingsPage(Adw.PreferencesPage):
                                 _("Seconds. Longer if you are cut off, shorter for quicker answers"), 0.4, 3, 0.1, 1))
         speech.add(ShortcutRow(window, settings["shortcut"], lambda shortcut: self._save(shortcut=shortcut)))
         self.add(speech)
+
+        panel = Adw.PreferencesGroup(title=_("Top bar"))
+        places = [name for name, _label in PLACES]
+        place = Adw.ComboRow(title=_("Place of the penguin"), model=Gtk.StringList.new([_(label) for _name, label in PLACES]))
+        place.set_selected(places.index(settings["position"]) if settings["position"] in places else 2)
+        place.connect("notify::selected", lambda *_args: self._save(position=places[place.get_selected()]))
+        panel.add(place)
+        self.add(panel)
 
         claude = Adw.PreferencesGroup(
             title="Claude", description=_("Larger models are smarter, slower and use more of your limit."))
@@ -253,6 +262,9 @@ class SettingsPage(Adw.PreferencesPage):
         again.connect("activated", lambda _row: window.show_wizard())
         setup.add(again)
         self.add(setup)
+        Gio.bus_get_sync(Gio.BusType.SESSION).signal_subscribe(
+            PANEL[0], PANEL[2], "Changed", PANEL[1], None, Gio.DBusSignalFlags.NONE,
+            lambda *args: self._switched(json.loads(args[5].unpack()[0]).get("silent", False)))
 
     def _number(self, key, title, subtitle, lowest, highest, step, digits):
         row = Adw.SpinRow.new_with_range(lowest, highest, step)
@@ -264,13 +276,20 @@ class SettingsPage(Adw.PreferencesPage):
                                                                   else int(row.get_value())}))
         return row
 
+    def _switched(self, silent):
+        """The panel's menu has the silent mode too."""
+        if silent == self._window.settings["speak"]:
+            self._window.settings = config.load()
+            self._silent.show(not self._window.settings["speak"])
+
     def _save(self, **changes):
         self._window.settings = config.save(changes)
+        ask_panel("Reload", None, lambda: None, lambda: None)
 
     def _voice(self, **changes):
         self._save(**changes)
         settings = self._window.settings
-        self._speak.show_language(settings["language"])
+        self._silent.show_language(settings["language"])
         voice = VOICES.get(settings["language"]) if settings["speak"] else None
         if not parts.voice_ready(voice):
             toast = self._window.toast(f"{voice.name}: {_('Installing…')}", 0)
@@ -306,6 +325,7 @@ class Window(Adw.ApplicationWindow):
     def _show_main(self):
         self.settings = config.load()
         text.use(self.settings["language"])
+        ask_panel("Reload", None, lambda: None, lambda: None)
         self._talk = TalkPage(self)
         stack = Adw.ViewStack()
         stack.add_titled_with_icon(self._talk, "talk", _("Talk"), "audio-input-microphone-symbolic")

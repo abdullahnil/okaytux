@@ -150,3 +150,24 @@ export function draw(cr, width, height, ink, {awake, eyes, x, y, beak, inner, ou
     pill(cr, 50, 81.5, 14, 9.5);
     cr.fill();
 }
+
+// The mouse pointer while the assistant holds it: orange and black, with the penguin next to it. The tip is at TIP.
+export const POINTER = [50, 46], TIP = [3, 3];
+
+export function drawPointer(cr, width, height) {
+    cr.scale(width / POINTER[0], height / POINTER[1]);
+    cr.save();
+    cr.translate(16, 23);
+    draw(cr, 33, 22, WHITE, {...REST, awake: 1, eyes: 1, x: -0.7, y: -0.7});
+    cr.restore();
+    const [first, ...others] = [[3, 3], [3, 28], [9, 22.5], [13, 31.5], [17.6, 29.5], [13.7, 20.7], [22, 20.7]];
+    cr.moveTo(...first);
+    others.forEach(point => cr.lineTo(...point));
+    cr.closePath();
+    cr.setLineJoin(1); // round
+    cr.setLineWidth(5);
+    cr.setSourceRGBA(0.07, 0.07, 0.08, 1);
+    cr.strokePreserve();
+    cr.setSourceRGBA(...ORANGE, 1);
+    cr.fill();
+}

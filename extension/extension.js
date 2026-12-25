@@ -9,15 +9,17 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {REST, draw, pose} from './penguin.js';
+import {Screen} from './screen.js';
 
 const PROGRAM = GLib.build_filenamev([GLib.get_user_data_dir(), 'okaytux', 'app', 'bin', 'okaytux']);
 const SETTINGS = GLib.build_filenamev([GLib.get_user_config_dir(), 'okaytux', 'config.json']);
 const APP = 'io.github.abdullahnil.OkayTux';
 const PATH = '/io/github/abdullahnil/OkayTux';
-// For the application's window. Status and Changed carry JSON: {state, shortcut, messages: [[who, text], ...]}. SetShortcut
-// tells whether the keys were free; the empty string gives them up. It lasts until the settings are read again.
+// For the application's window. Status and Changed carry JSON: {state, shortcut, silent, messages: [[who, text], ...]}.
+// SetShortcut tells whether the keys were free; the empty string gives them up. It lasts until Reload reads the settings.
 const INTERFACE = `<node><interface name="${APP}">
 <method name="Toggle"/>
+<method name="Reload"/>
 <method name="SetShortcut"><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
 <method name="Status"><arg type="s" direction="out"/></method>
 <signal name="Changed"><arg type="s"/></signal>
@@ -26,6 +28,8 @@ const REMEMBERED = 40; // messages
 const PATIENCE = 8; // seconds the program has to end by itself
 const SHORTCUT = '<Control><Alt>o'; // the same as in config.py
 const FRAME = 33; // milliseconds
+// The side of the panel and the place there
+const PLACES = {'far-left': ['_leftBox', 0], left: ['_leftBox', -1], right: ['_rightBox', 0], 'far-right': ['_rightBox', -1]};
 
 function settings() {
     try {
@@ -47,6 +51,17 @@ const STATES = {
     hearing: tr('Hearing you', 'Seni duyuyor'),
     thinking: tr('Working', 'Çalışıyor'),
     speaking: tr('Speaking', 'Konuşuyor'),
+};
+
+// What Claude does at the moment, for the silent mode
+const STEPS = {
+    look: tr('Looking…', 'Bakıyor…'),
+    open: tr('Opening {app}…', '{app} açılıyor…'),
+    click: tr('Clicking…', 'Tıklıyor…'),
+    drag: tr('Dragging…', 'Sürüklüyor…'),
+    scroll: tr('Scrolling…', 'Kaydırıyor…'),
+    type: tr('Typing…', 'Yazıyor…'),
+    key: tr('Pressing keys…', 'Tuşlara basıyor…'),
 };
 
 // '<Control><Alt>o' as 'Ctrl+Alt+O'
@@ -162,6 +177,12 @@ export default class OkayTuxExtension extends Extension {
         this._switch = new PopupMenu.PopupMenuItem('');
         this._switch.connect('activate', () => this._toggle());
         this._button.menu.addMenuItem(this._switch);
+        this._quiet = new PopupMenu.PopupMenuItem(tr('Silent mode', 'Sessiz mod'));
+        this._quiet.connect('activate', () => {
+            this._save({speak: this._silent});
+            this._reload();
+        });
+        this._button.menu.addMenuItem(this._quiet);
         this._button.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._texts = {};
         for (const name of ['status', 'heard', 'said']) {
@@ -180,6 +201,7 @@ export default class OkayTuxExtension extends Extension {
         this._messages = [];
         this._object = Gio.DBusExportedObject.wrapJSObject(INTERFACE, {
             Toggle: () => this._toggle(),
+            Reload: () => this._reload(),
             Status: () => this._status(),
             SetShortcut: shortcut => this._setShortcut(shortcut),
         });
@@ -190,9 +212,21 @@ export default class OkayTuxExtension extends Extension {
             this._announcing = true;
             this._toggle();
         });
+        this._screen = new Screen();
         this._show('off');
-        this._setShortcut(settings().shortcut ?? SHORTCUT);
         Main.panel.addToStatusArea(this.uuid, this._button);
+        this._reload();
+        // Extensions that start later may want the same end of the panel. Give in after a while: they may insist too.
+        this._patience = 20;
+        this._boxes = [Main.panel._leftBox, Main.panel._rightBox].map(box => [box, box.connect('child-added', (_box, child) => {
+            if (child === this._button.container || !this._place?.startsWith('far-') || this._patience-- <= 0)
+                return;
+            this._later ??= GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                this._later = null;
+                this._put();
+                return GLib.SOURCE_REMOVE;
+            });
+        })]);
     }
 
     // GNOME also calls this when the screen is locked, so nothing listens then.
@@ -201,14 +235,56 @@ export default class OkayTuxExtension extends Extension {
         this._stop();
         this._setShortcut('');
         global.display.disconnect(this._activated);
+        this._boxes.forEach(([box, id]) => box.disconnect(id));
+        if (this._later)
+            GLib.source_remove(this._later);
+        this._screen.destroy();
         this._object.unexport();
         this._penguin.stop();
         this._button.destroy();
-        this._object = this._button = this._penguin = this._switch = this._texts = this._messages = null;
+        this._object = this._button = this._penguin = this._switch = this._quiet = this._texts = null;
+        this._messages = this._screen = this._boxes = this._later = null;
     }
 
     _status() {
-        return JSON.stringify({state: this._state, shortcut: this._shortcut, messages: this._messages});
+        return JSON.stringify({state: this._state, shortcut: this._shortcut, silent: this._silent, messages: this._messages});
+    }
+
+    // Takes over what the window has written to the settings.
+    _reload() {
+        const {shortcut = SHORTCUT, position = 'right', speak = true} = settings();
+        if (shortcut !== this._shortcut)
+            this._setShortcut(shortcut);
+        if (position !== this._place) {
+            this._place = position;
+            this._put();
+        }
+        this._silent = !speak;
+        this._quiet.setOrnament(this._silent ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
+        if (speak)
+            this._screen.hush();
+        this._process?.get_stdin_pipe().write_all(new TextEncoder().encode(speak ? 'speak\n' : 'silent\n'), null);
+        this._changed();
+    }
+
+    _save(changes) {
+        try {
+            GLib.mkdir_with_parents(GLib.path_get_dirname(SETTINGS), 0o755);
+            GLib.file_set_contents(SETTINGS, `${JSON.stringify({...settings(), ...changes}, null, 2)}\n`);
+        } catch (error) {
+            Main.notifyError('OkayTux', error.message);
+        }
+    }
+
+    // Puts the penguin where the settings want it in the panel.
+    _put() {
+        const [side, index] = PLACES[this._place] ?? PLACES.right;
+        const {container} = this._button;
+        const box = Main.panel[side];
+        if (container === (index ? box.get_last_child() : box.get_first_child()))
+            return;
+        container.get_parent()?.remove_child(container);
+        box.insert_child_at_index(container, index);
     }
 
     // Works in every window and in the overview, but not on the lock screen. False if something else has these keys.
@@ -304,6 +380,8 @@ export default class OkayTuxExtension extends Extension {
         if (!process)
             return;
         this._process = null;
+        this._screen.work(false);
+        this._screen.hush();
         this._show('off');
         process.get_stdin_pipe().close(null);
         const timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, PATIENCE, () => {
@@ -336,20 +414,30 @@ export default class OkayTuxExtension extends Extension {
         });
     }
 
-    _report({state, level, heard, said, error, setup}) {
+    _report({state, level, step, heard, said, silent, error, setup}) {
         if (level !== undefined) { // several times a second, and only the penguin wants to know
             this._penguin.level = level;
+            return;
+        }
+        if (step !== undefined) { // null at its end
+            this._screen.work(['click', 'drag', 'scroll'].includes(step?.mouse));
+            if (step && this._silent)
+                this._screen.say(STEPS[step.name].replace('{app}', () => step.app), true);
             return;
         }
         if (heard) {
             this._texts.heard.text = `${tr('You', 'Sen')}: ${heard}`;
             this._texts.heard.show();
             this._remember('you', heard);
+            if (this._silent)
+                this._screen.say(`“${heard}”`);
         }
         if (said) {
             this._texts.said.text = `Claude: ${said}`;
             this._texts.said.show();
             this._remember('claude', said);
+            if (silent)
+                this._screen.say(said);
         }
         if (setup)
             this._openWindow('--setup');

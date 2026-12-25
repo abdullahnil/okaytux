@@ -19,21 +19,31 @@ def plain(text):
 
 class Mouth:
     def __init__(self, name):
+        self._file = DATA / "voices" / f"{name}.onnx" if name else None
         self._voice = None
         self._process = None
-        self._stopped = False
+        self._stopped = self._hushed = False
         self._lock = threading.Lock()
-        if name:
+
+    @property
+    def able(self):
+        return self._file is not None and self._file.exists()
+
+    def load(self):
+        """Takes a second, so it is done before the first reply where one is going to be read out."""
+        if self._voice is None and self.able:
             from piper_tts import PiperVoice
-            self._voice = PiperVoice.load(str(DATA / "voices" / f"{name}.onnx"))
+            self._voice = PiperVoice.load(str(self._file))
 
     def say(self, text):
         """Returns when everything has been heard."""
         text = plain(text)
+        self._hushed = False
+        self.load()
         if not text or self._voice is None:
             return
         with self._lock:
-            if self._stopped:
+            if self._stopped or self._hushed:
                 return
             self._process = subprocess.Popen(
                 ["pw-cat", "--playback", "--raw", "--format", "s16", "--rate", str(self._voice.config.sample_rate),
@@ -46,6 +56,13 @@ class Mouth:
         except (OSError, ValueError):
             pass
         self._process.wait()
+
+    def hush(self):
+        """Breaks off in the middle of the sentence."""
+        with self._lock:
+            self._hushed = True
+            if self._process is not None:
+                self._process.terminate()
 
     def close(self):
         with self._lock:

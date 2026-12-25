@@ -68,17 +68,40 @@ class LanguageRow(Adw.ComboRow):
         self.connect("notify::selected", lambda *_args: changed(self._codes[self.get_selected()]))
 
 
-class SpeakRow:
-    def __init__(self, language, active, changed):
-        self.row = Adw.SwitchRow(title=_("Read replies out"), active=active)
+class SilentRow:
+    """Replies as text on the screen instead of a voice. That is all there is for a language without one."""
+
+    def __init__(self, language, silent, changed):
+        self.row = Adw.SwitchRow(title=_("Silent mode"))
+        self._silent = silent
+        self._changed = changed
         self.show_language(language)
-        self.row.connect("notify::active", lambda *_args: changed(self.row.get_active()))
+        self.row.connect("notify::active", lambda *_args: self._switched())
+
+    def _switched(self):
+        if self.row.get_sensitive() and self.row.get_active() != self._silent:
+            self._silent = self.row.get_active()
+            self._describe()
+            self._changed(self._silent)
+
+    def show(self, silent):
+        """Switched somewhere else, such as in the panel."""
+        self._silent = silent
+        self.show_language(self._language)
 
     def show_language(self, language):
+        self._language = language
         voice = VOICES.get(language)
         self.row.set_sensitive(voice is not None)
+        self.row.set_active(self._silent or voice is None)
+        self._describe()
+
+    def _describe(self):
+        voice = VOICES.get(self._language)
         if voice is None:
-            self.row.set_subtitle(_("There is no free voice for this language yet"))
+            self.row.set_subtitle(_("There is no free voice for this language yet, so replies appear on the screen"))
+        elif self._silent:
+            self.row.set_subtitle(_("Replies appear as text on the screen"))
         else:
             licence = voice.licence + (f" ({_('not for commercial use')})" if "NC" in voice.licence else "")
             name = voice.name.split("-")[1].replace("_", " ").title()

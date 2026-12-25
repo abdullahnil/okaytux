@@ -41,9 +41,21 @@ applications you allowed. The assistant tells you if another version of the exte
 20 languages can be spoken. Replies are read out in all of them but Japanese; the assistant shows the licence of each
 voice. Those for Turkish, Hindi, Indonesian and Korean are not for commercial use.
 
+## Silent mode
+
+Switch it on in the penguin's menu (right click) or in the settings, also in the middle of a conversation. Nothing is read
+out then. What you said, what Claude is doing and its reply appear as text next to the mouse pointer.
+
+## Whose mouse is it?
+
+<img src="docs/pointer.png" width="75" align="right" alt="An orange and black arrow with the penguin">
+
+While Claude moves the mouse, the pointer is orange and black and has the penguin next to it. As soon as you move your own
+mouse, you get your pointer back, and Claude stops.
+
 ## Settings
 
-They are in the window, the keyboard shortcut too. The file is `~/.config/okaytux/config.json`. Two can only be changed there: `effort` (`low`),
+They are in the window, the keyboard shortcut and the penguin's place in the top bar too. The file is `~/.config/okaytux/config.json`. Two can only be changed there: `effort` (`low`),
 and `skytux`, the folder of another SkyTux to use instead of the included one.
 
 ## Safety

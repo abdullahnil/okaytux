@@ -1,9 +1,10 @@
 import json
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 from okaytux import config, session
-from okaytux.assistant import is_stop
+from okaytux.assistant import Assistant, is_stop, step
 from okaytux.ears import BEFORE, STARTS, Splitter
 from okaytux.mouth import plain
 
@@ -83,6 +84,38 @@ class TextTest(unittest.TestCase):
 
     def test_speaks_plain_text(self):
         self.assertEqual(plain("## Oldu\n- **Bir** [bağlantı](https://a.b)\n```\nx = 1\n```\nson 🎉"), "Oldu Bir bağlantı son")
+
+
+class StepTest(unittest.TestCase):
+    def test_tells_what_a_call_does(self):
+        self.assertEqual(step("mcp__skytux__open", {"app": "Firefox"}), {"name": "open", "app": "Firefox"})
+        self.assertEqual(step("mcp__skytux__screenshot", {}), {"name": "look"})
+        steps = [{"do": "key", "key": "ctrl+l"}, {"do": "click", "x": 1, "y": 1}, {"do": "wait"}]
+        self.assertEqual(step("mcp__skytux__act", {"steps": steps}), {"name": "click", "mouse": "click"})
+        self.assertEqual(step("mcp__skytux__act", {"steps": [{"do": "type", "text": "a"}]}), {"name": "type", "mouse": None})
+        self.assertEqual(step("mcp__skytux__act", {"steps": "nonsense"})["name"], "look")
+
+
+class SilentTest(unittest.TestCase):
+    def assistant(self, speak, able=True):
+        self.said, self.reports = [], []
+        assistant = Assistant({**config.DEFAULTS, "speak": speak, "language": "tr"}, self.reports.append)
+        self.addCleanup(assistant._folder.cleanup)
+        assistant._ears = SimpleNamespace(mute=lambda muted: None)
+        assistant._mouth = SimpleNamespace(able=able, say=self.said.append)
+        assistant._on_hook({"hook_event_name": "Stop", "last_assistant_message": "Oldu."})
+        if self.reports[-1]["state"] == "speaking":
+            assistant.events.get(timeout=2)
+        return self.reports[-1]
+
+    def test_reads_out(self):
+        self.assertEqual(self.assistant(True), {"state": "speaking", "said": "Oldu."})
+        self.assertEqual(self.said, ["Oldu."])
+
+    def test_shows_text_in_silent_mode_or_without_a_voice(self):
+        for speak, able in ((False, True), (True, False)):
+            self.assertEqual(self.assistant(speak, able), {"state": "listening", "said": "Oldu.", "silent": True})
+            self.assertEqual(self.said, [])
 
 
 if __name__ == "__main__":

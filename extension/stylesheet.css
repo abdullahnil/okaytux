@@ -1,2 +1,9 @@
 .okaytux-penguin { width: 33px; height: 22px; }
 .okaytux-text { max-width: 26em; padding: 6px 12px; }
+.okaytux-bubble {
+    background-color: rgba(18, 18, 20, 0.94); border: 2px solid #ff9e2b; border-radius: 16px;
+    padding: 10px 16px 10px 8px; spacing: 6px;
+}
+.okaytux-bubble-text { color: #ffffff; font-size: 12pt; max-width: 24em; }
+.okaytux-brief { border-color: rgba(255, 158, 43, 0.45); padding: 5px 12px 5px 5px; }
+.okaytux-brief .okaytux-bubble-text { color: #d6d6da; font-size: 10.5pt; }

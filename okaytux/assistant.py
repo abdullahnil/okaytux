@@ -34,6 +34,19 @@ def is_stop(text):
     return text.lower().replace("İ".lower(), "i").strip(" .!,?") in STOP_WORDS
 
 
+def step(tool, given):
+    """What a call of one of SkyTux's tools does, for the panel."""
+    name = tool.rpartition("__")[2]
+    if name == "open":
+        return {"name": "open", "app": str(given.get("app", ""))[:40]}
+    if name != "act":
+        return {"name": "look"}
+    done = [part.get("do") for part in given.get("steps") or [] if isinstance(part, dict)]
+    done = [part for part in done if part in ("click", "drag", "scroll", "type", "key")]
+    mouse = [part for part in done if part in ("click", "drag", "scroll")]
+    return {"name": (mouse + done + ["look"])[0], "mouse": (mouse + [None])[0]}
+
+
 class Assistant:
     def __init__(self, settings, report):
         self.settings = settings
@@ -46,6 +59,7 @@ class Assistant:
         self._id = None
         self._state = None
         self._busy = False  # Claude is working
+        self._silent = not settings["speak"]
         self._dropping = False  # this sentence did not reach Claude Code
 
     def message(self, key):
@@ -102,8 +116,10 @@ class Assistant:
         hooks = self._serve_hooks()
         name = f"okaytux-{os.getpid()}"
         self._relay = Relay(name, lambda: self.events.put(("delivered", None)))
-        voice = VOICES.get(self.settings["language"]) if self.settings["speak"] else None
+        voice = VOICES.get(self.settings["language"])
         self._mouth = Mouth(voice and voice.name)
+        if not self._silent:
+            self._mouth.load()
         ready = lambda: self._id or self._session.shows(TRUST)
         for resume in dict.fromkeys((self._last(), None)):
             self._session = Session(self.settings, name, hooks, lambda: self.events.put(("ended", None)), resume)
@@ -117,6 +133,8 @@ class Assistant:
                     continue
                 if kind == "quit":
                     raise SystemExit(0)
+                if kind == "silent":
+                    self._silent = value
                 if kind == "hook":
                     self._on_hook(value)
                 ended = kind == "ended"
@@ -160,6 +178,10 @@ class Assistant:
                 self._on_delivered()
             elif kind == "hook":
                 self._on_hook(value)
+            elif kind == "silent":
+                self._silent = value
+                if value and self._state == "speaking":
+                    self._mouth.hush()
             elif kind == "spoken":
                 self._ears.mute(False)
                 self.rest()
@@ -226,27 +248,36 @@ class Assistant:
             self.state("thinking", heard=hook.get("prompt", ""))
         elif kind == "PreToolUse":
             self._busy = True
+            self._report({"step": step(hook.get("tool_name", ""), hook.get("tool_input") or {})})
+        elif kind == "PostToolUse":
+            self._report({"step": None})
         elif kind in ("Stop", "StopFailure"):
             self._busy = False
+            self._report({"step": None})
             text = hook.get("last_assistant_message") or ""
             if kind == "StopFailure":
                 text = text or self.message("failed")
                 self._report({"error": text})
             if self._state == "hearing":  # the user has gone on talking; do not talk over them
-                self._report({"said": text})
+                self._report({"said": text, "silent": True})
             elif text.strip(" ."):
                 self._say(text)
             else:
                 self.rest()
 
     def _say(self, text):
+        if self._silent or not self._mouth.able:
+            self.state("thinking" if self._busy else "listening", said=text, silent=True)
+            return
         self._ears.mute(True)
         self.state("speaking", said=text)
 
         def speak():
-            self._mouth.say(text)
-            time.sleep(0.3)  # the end of the sound in the room
-            self.events.put(("spoken", None))
+            try:
+                self._mouth.say(text)
+                time.sleep(0.3)  # the end of the sound in the room
+            finally:
+                self.events.put(("spoken", None))
 
         threading.Thread(target=speak, daemon=True).start()
 
@@ -269,8 +300,11 @@ def main():
 
     def watch():
         # Not sys.stdin: Python cannot exit while a thread waits in it.
-        while os.read(0, 1024):
-            pass
+        # The panel also says here when the silent mode changes.
+        while data := os.read(0, 1024):
+            for word in data.split():
+                if word in (b"silent", b"speak"):
+                    assistant.events.put(("silent", word == b"silent"))
         quit()
 
     signal.signal(signal.SIGTERM, quit)

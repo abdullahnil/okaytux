@@ -7,7 +7,7 @@ from gi.repository import Adw, GLib, Gtk
 from . import checks, config, parts
 from .text import _, use
 from .voices import VOICES
-from .widgets import APP, LanguageRow, MicrophoneRows, SpeakRow, background, button, say
+from .widgets import APP, LanguageRow, MicrophoneRows, SilentRow, background, button, say
 
 SAFETY = (
     ("security-high-symbolic", "Only SkyTux's four tools: no files, no terminal, no browser extension"),
@@ -113,15 +113,15 @@ class Wizard(Adw.Bin):
 
     def _speech(self):
         settings = self.settings
-        speak = SpeakRow(settings["language"], settings["speak"], lambda active: self._save(speak=active))
+        silent = SilentRow(settings["language"], not settings["speak"], lambda active: self._save(speak=not active))
 
         def language(code):
             self._save(language=code)
-            speak.show_language(code)
+            silent.show_language(code)
 
         first = Adw.PreferencesGroup()
         first.add(LanguageRow(settings["language"], language))
-        first.add(speak.row)
+        first.add(silent.row)
         rows = MicrophoneRows(settings["microphone"], lambda name: self._save(microphone=name))
         second = Adw.PreferencesGroup(
             description=_("With a Bluetooth headset, music sounds worse while its microphone is on."))

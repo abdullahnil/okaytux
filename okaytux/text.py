@@ -37,8 +37,16 @@ TR = {
     "Language and voice": "Dil ve ses",
     "What you speak, and what Claude answers in.": "Senin konuştuğun ve Claude'un yanıt verdiği dil.",
     "Language": "Dil",
-    "Read replies out": "Yanıtları sesli oku",
-    "There is no free voice for this language yet": "Bu dil için henüz ücretsiz ses yok",
+    "Silent mode": "Sessiz mod",
+    "Replies appear as text on the screen": "Yanıtlar ekranda yazı olarak çıkar",
+    "There is no free voice for this language yet, so replies appear on the screen":
+        "Bu dil için henüz ücretsiz ses yok, yanıtlar ekranda çıkar",
+    "Top bar": "Üst bar",
+    "Place of the penguin": "Penguenin yeri",
+    "Far left": "En sol",
+    "Left": "Sol",
+    "Right": "Sağ",
+    "Far right": "En sağ",
     "Voice: {name} · licence {licence}": "Ses: {name} · lisans {licence}",
     "not for commercial use": "ticari kullanım dışında",
     "Microphone": "Mikrofon",
@@ -129,7 +137,8 @@ TR = {
     "Minutes without speech; 0 means never": "Konuşulmayan dakika; 0 hiçbir zaman",
     "Setup": "Kurulum",
     "Run the setup assistant again": "Kurulum sihirbazını yeniden çalıştır",
-    "Changes apply the next time you switch it on.": "Değişiklikler bir sonraki açılışta geçerli olur.",
+    "Language, microphone and pause change the next time you switch it on.":
+        "Dil, mikrofon ve sessizlik süresi bir sonraki açılışta değişir.",
     "OkayTux sees and uses your windows through SkyTux, a project by Yusuf Yontürk. It includes a copy with small changes.":
         "OkayTux, pencerelerini Yusuf Yontürk'ün SkyTux projesi sayesinde görür ve kullanır. İçinde SkyTux'ın küçük "
         "değişiklikler yapılmış bir kopyası vardır.",
