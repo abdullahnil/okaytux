@@ -1,9 +1,10 @@
 """The application: the setup assistant at first, then a page to talk on and one with the settings."""
 import json
 
-from . import checks, config, parts, text  # noqa: F401
+from . import VERSION, checks, config, parts, text  # noqa: F401
 from .widgets import (APP, LanguageRow, MicrophoneRows, SilentRow, background, button, load_css)
 from .permissions import Permissions
+from .update_banner import UpdateBanner
 from .wizard import Wizard, complete, examples
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
@@ -11,7 +12,6 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 from .text import _
 from .voices import VOICES
 
-VERSION = "0.8.1"
 SKYTUX = "https://github.com/Yusuf-Yonturk/skytux"
 PANEL = ("org.gnome.Shell", "/io/github/abdullahnil/OkayTux", "io.github.abdullahnil.OkayTux")
 
@@ -261,6 +261,16 @@ class SettingsPage(Adw.PreferencesPage):
         for group in Permissions(window, everything=True).groups:
             self.add(group)
 
+        updates = Adw.PreferencesGroup(title=_("Updates"))
+        daily = Adw.SwitchRow(title=_("Look for updates"), subtitle=_("Asks GitHub once a day. Nothing is installed without you"),
+                              active=settings["updates"])
+        daily.connect("notify::active", lambda *_args: self._save(updates=daily.get_active()))
+        updates.add(daily)
+        look = Adw.ActionRow(title=_("This is OkayTux {version}").format(version=VERSION))
+        look.add_suffix(button(_("Look now"), lambda: window.updates.check(now=True)))
+        updates.add(look)
+        self.add(updates)
+
         setup = Adw.PreferencesGroup(title=_("Setup"))
         again = Adw.ButtonRow(title=_("Run the setup assistant again"), end_icon_name="go-next-symbolic")
         again.connect("activated", lambda _row: window.show_wizard())
@@ -340,6 +350,10 @@ class Window(Adw.ApplicationWindow):
         header.pack_end(about)
         view = Adw.ToolbarView(content=stack)
         view.add_top_bar(header)
+        self.updates = UpdateBanner(self)
+        view.add_top_bar(self.updates.widget)
+        if self.settings["updates"]:
+            self.updates.check()
         self._toasts.set_child(view)
 
     def _about(self):

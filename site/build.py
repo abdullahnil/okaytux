@@ -23,7 +23,7 @@ sys.dont_write_bytecode = True
 
 from okaytux.voices import LANGUAGES, VOICES  # noqa: E402
 
-version = re.search(r'^VERSION = "([^"]+)"', (ROOT / "okaytux/window.py").read_text(encoding="utf-8"), re.M).group(1)
+version = re.search(r'^VERSION = "([^"]+)"', (ROOT / "okaytux/__init__.py").read_text(encoding="utf-8"), re.M).group(1)
 voices = VOICES
 languages = [{"code": code, "name": name, "voice": code in voices,
               "mb": round(voices[code].size / 1e6) if code in voices else 0,

@@ -199,6 +199,8 @@ export default class OkayTuxExtension extends Extension {
         this._texts.said.hide();
         this._button.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._button.menu.addAction(tr('Open OkayTux', "OkayTux'u aç"), () => this._openWindow());
+        this._update = this._button.menu.addAction('', () => this._openWindow());
+        this._update.hide();
 
         this._messages = [];
         this._object = Gio.DBusExportedObject.wrapJSObject(INTERFACE, {
@@ -244,7 +246,7 @@ export default class OkayTuxExtension extends Extension {
         this._object.unexport();
         this._penguin.stop();
         this._button.destroy();
-        this._object = this._button = this._penguin = this._switch = this._quiet = this._texts = null;
+        this._object = this._button = this._penguin = this._switch = this._quiet = this._texts = this._update = null;
         this._messages = this._screen = this._boxes = this._later = null;
     }
 
@@ -416,9 +418,17 @@ export default class OkayTuxExtension extends Extension {
         });
     }
 
-    _report({state, level, step, heard, said, silent, error, setup}) {
+    _report({state, level, step, heard, said, silent, error, setup, update, announce}) {
         if (level !== undefined) { // several times a second, and only the penguin wants to know
             this._penguin.level = level;
+            return;
+        }
+        if (update !== undefined) { // a newer version, or null
+            const text = tr(`OkayTux ${update} is available`, `OkayTux ${update} çıktı`);
+            this._update.label.text = text;
+            this._update.visible = update !== null;
+            if (announce)
+                Main.notify(text, tr('Open OkayTux to update.', "Güncellemek için OkayTux'u aç."));
             return;
         }
         if (step !== undefined) { // null at its end

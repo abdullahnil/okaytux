@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import config
+from . import config, updates
 from .session import TRUST, NotReady, Session
 from .voices import VOICES
 
@@ -282,6 +282,15 @@ class Assistant:
         threading.Thread(target=speak, daemon=True).start()
 
 
+def tell_update(report):
+    """Lets the panel offer a newer version. The conversation does not wait for the answer, nor does it need one."""
+    try:
+        version = updates.check()
+        report({"update": version, "announce": bool(version) and updates.announce(version)})
+    except (updates.Failed, OSError):
+        pass
+
+
 def main():
     settings = config.load()
     lock = threading.Lock()
@@ -310,6 +319,8 @@ def main():
     signal.signal(signal.SIGTERM, quit)
     signal.signal(signal.SIGINT, quit)
     threading.Thread(target=watch, daemon=True).start()
+    if settings["updates"]:
+        threading.Thread(target=tell_update, args=(report,), daemon=True).start()
     try:
         assistant.start()
         assistant.run()

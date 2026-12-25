@@ -2,7 +2,7 @@
 # Builds dist/okaytux.pkg.tar.zst on Arch, as root in a container. Needs base-devel and git.
 set -eu
 cd "$(dirname "$0")/../.."
-version=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' okaytux/window.py)
+version=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' okaytux/__init__.py)
 work=$(mktemp -d)
 git -c safe.directory="$PWD" archive --prefix=okaytux/ -o "$work/okaytux.tar.gz" HEAD
 sum=$(sha256sum "$work/okaytux.tar.gz" | cut -d' ' -f1)

@@ -19,6 +19,7 @@ DEFAULTS = {
     "shortcut": "<Control><Alt>o",  # switches the listening on and off; empty means none
     "position": "right",  # of the penguin in the panel: far-left, left, right or far-right
     "idle_minutes": 5,  # listening ends after so long without speech
+    "updates": True,  # ask GitHub once a day whether there is a newer version
     "skytux": "",  # the folder of another SkyTux, to use instead of the included one
 }
 

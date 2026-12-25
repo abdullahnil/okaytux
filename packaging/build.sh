@@ -3,7 +3,7 @@
 # The names have no version, so that the address of the newest one never changes.
 set -eu
 cd "$(dirname "$0")/.."
-version=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' okaytux/window.py)
+version=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' okaytux/__init__.py)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p dist

@@ -52,7 +52,9 @@ the speech models, asks for Claude Code's permission and lets you choose what Cl
 You need GNOME 50 or 51 (Fedora 44, Ubuntu 26.04, Arch), PipeWire, Python 3.11+ and Claude Code signed in with a **claude.ai account**. Dictation does
 not work with an API key.
 
-The same commands update it; log out and in once afterwards. There are no automatic updates yet. `sudo dnf remove okaytux`,
+OkayTux asks GitHub once a day whether there is a newer version, and offers it in its window and in the penguin's menu.
+It downloads the package, compares its checksum and installs it when you agree and give your password; log out and in once
+afterwards. You can switch the check off in the settings. The commands above update it too. `sudo dnf remove okaytux`,
 `sudo apt remove okaytux` or `sudo pacman -R okaytux` removes it. The speech models and the settings stay in
 `~/.local/share/okaytux` and `~/.config/okaytux` until you delete them.
 
@@ -110,7 +112,7 @@ and `skytux`, the folder of another SkyTux to use instead of the included one.
 
     ~/.local/share/okaytux/venv/bin/python -m unittest
 
-A tag such as `v0.8.1` builds the packages and publishes a release. The version has to be in `okaytux/window.py` and
+A tag such as `v0.8.1` builds the packages and publishes a release. The version has to be in `okaytux/__init__.py` and
 `extension/metadata.json`, and the notes in `packaging/notes/`.
 
 `./vendor-skytux.sh FOLDER [REVISION]` takes over a newer SkyTux from a git checkout.

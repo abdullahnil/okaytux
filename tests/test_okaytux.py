@@ -1,3 +1,5 @@
+import hashlib
+import io
 import json
 import os
 import tempfile
@@ -6,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from okaytux import allowed, config, session
+from okaytux import allowed, config, session, updates
 from okaytux.assistant import Assistant, is_stop, step
 from okaytux.ears import BEFORE, STARTS, Splitter
 from okaytux.mouth import plain
@@ -23,6 +25,82 @@ class Script:
 
     def reset(self):
         pass
+
+
+class UpdateTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for name, value in (("STATE", Path(folder.name, "new/update.json")), ("VERSION", "0.9.9")):
+            patch = mock.patch.object(updates, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_compares_numbers_and_not_letters(self):
+        self.assertTrue(updates.newer("0.9.10"))
+        self.assertFalse(updates.newer("0.9.9"))
+        self.assertFalse(updates.newer("0.8.12"))
+
+    def test_asks_once_a_day_or_when_told_to(self):
+        with mock.patch.object(updates, "latest", return_value="1.0.0") as latest:
+            self.assertEqual([updates.check(), updates.check()], ["1.0.0", "1.0.0"])
+            self.assertEqual(latest.call_count, 1)
+            updates.check(now=True)
+            self.assertEqual(latest.call_count, 2)
+            with mock.patch.object(updates.time, "time", return_value=updates.time.time() + updates.EVERY + 1):
+                updates.check()
+            self.assertEqual(latest.call_count, 3)
+
+    def test_is_silent_after_the_update_and_announces_once(self):
+        with mock.patch.object(updates, "latest", return_value="1.0.0"):
+            self.assertTrue(updates.check())
+            self.assertEqual([updates.announce("1.0.0"), updates.announce("1.0.0")], [True, False])
+            with mock.patch.object(updates, "VERSION", "1.0.0"):
+                self.assertIsNone(updates.check())
+
+    def test_survives_a_broken_file_and_no_network(self):
+        updates.STATE.parent.mkdir()
+        updates.STATE.write_text("[")
+        with mock.patch.object(updates, "_open", side_effect=OSError("offline")), self.assertRaises(updates.Failed):
+            updates.check()
+
+    def test_believes_only_the_address_of_a_release(self):
+        for address, version in ((f"{updates.RELEASES}/tag/v1.2.3", "1.2.3"), (f"{updates.RELEASES}/tag/v1.2.3/../x", None),
+                                 ("https://example.org/tag/v1.2.3", None), (updates.RELEASES, None)):
+            answer = mock.MagicMock()
+            answer.__enter__.return_value.geturl.return_value = address
+            with mock.patch.object(updates, "_open", return_value=answer):
+                if version:
+                    self.assertEqual(updates.latest(), version)
+                else:
+                    self.assertRaises(updates.Failed, updates.latest)
+
+    def _install(self, content, code=0):
+        """Installs a package with this content, where the release has the checksum of b"good"."""
+        answer = mock.MagicMock()
+        answer.__enter__.return_value.read.return_value = f"{hashlib.sha256(b'good').hexdigest()}  okaytux.rpm\n".encode()
+        with mock.patch.object(updates, "package", return_value=("okaytux.rpm", ("dnf", "install", "-y"))), \
+                mock.patch.object(updates, "_open", return_value=answer), \
+                mock.patch("okaytux.parts.urllib.request.urlopen") as download, \
+                mock.patch.object(updates.subprocess, "run", return_value=SimpleNamespace(returncode=code, stdout="why")) as run:
+            download.return_value.__enter__.return_value = source = io.BytesIO(content)
+            source.headers = {}
+            try:
+                return updates.install("1.0.0"), run
+            except updates.Failed as error:
+                return error, run
+
+    def test_installs_only_what_the_release_lists(self):
+        done, run = self._install(b"good")
+        self.assertIs(done, True)
+        self.assertEqual(run.call_args[0][0][:4], ["pkexec", "dnf", "install", "-y"])
+        done, run = self._install(b"bad")
+        self.assertIsInstance(done, updates.Failed)
+        run.assert_not_called()
+
+    def test_tells_a_refused_password_from_a_failure(self):
+        self.assertIs(self._install(b"good", updates.REFUSED)[0], False)
+        self.assertEqual(str(self._install(b"good", 1)[0]), "why")
 
 
 class AllowedTest(unittest.TestCase):

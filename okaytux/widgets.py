@@ -46,7 +46,7 @@ def background(work, done, failed=None):
         except Exception as error:  # shown to the user, whatever it is
             if failed is None:
                 raise
-            GLib.idle_add(lambda: failed(error) and False)
+            GLib.idle_add(lambda error=error: failed(error) and False)  # Python forgets the name after the block
         else:
             GLib.idle_add(lambda: done(result) and False)
 

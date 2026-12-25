@@ -136,6 +136,28 @@ TR = {
     "Switch off by itself": "Kendiliğinden kapansın",
     "Minutes without speech; 0 means never": "Konuşulmayan dakika; 0 hiçbir zaman",
     "Setup": "Kurulum",
+    "Updates": "Güncellemeler",
+    "Look for updates": "Güncellemeleri denetle",
+    "Asks GitHub once a day. Nothing is installed without you": "Günde bir kez GitHub'a sorar. Sen onaylamadan bir şey kurulmaz",
+    "This is OkayTux {version}": "Kurulu sürüm: OkayTux {version}",
+    "Look now": "Şimdi bak",
+    "OkayTux {version} is available": "OkayTux {version} çıktı",
+    "OkayTux {version} is the newest version": "OkayTux güncel ({version})",
+    "GitHub could not be asked for a newer version": "Yeni sürüm denetlenemedi, GitHub'a ulaşılamadı",
+    "Update": "Güncelle",
+    "Later": "Sonra",
+    "What is new": "Yenilikler",
+    "You have {version}. Your settings stay. The system asks for your password.":
+        "Sende {version} var. Ayarların korunur. Sistem parolanı sorar.",
+    "This copy was installed from the source code. Run “git pull” and “./install.sh” in its folder.":
+        "Bu kopya kaynak koddan kurulmuş. Klasöründe “git pull” ve “./install.sh” komutlarını çalıştır.",
+    "Updating OkayTux": "OkayTux güncelleniyor",
+    "Close": "Kapat",
+    "Log out and in once to use OkayTux {version}": "OkayTux {version} için oturumunu bir kez kapatıp aç",
+    "OkayTux {version} is installed": "OkayTux {version} kuruldu",
+    "Log out and in once, so that the penguin in the top bar is the new one too.":
+        "Üst bardaki penguenin de yenilenmesi için oturumunu bir kez kapatıp aç.",
+    "The update did not work": "Güncelleme olmadı",
     "Run the setup assistant again": "Kurulum sihirbazını yeniden çalıştır",
     "Language, microphone and pause change the next time you switch it on.":
         "Dil, mikrofon ve sessizlik süresi bir sonraki açılışta değişir.",
