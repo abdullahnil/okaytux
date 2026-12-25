@@ -3,5 +3,5 @@
   "name": "OkayTux",
   "description": "A button in the panel to talk with Claude Code, which works on the desktop through SkyTux.",
   "shell-version": ["50", "51"],
-  "version-name": "0.8.2"
+  "version-name": "0.8.3"
 }

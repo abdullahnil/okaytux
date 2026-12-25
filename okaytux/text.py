@@ -39,6 +39,9 @@ TR = {
     "Language": "Dil",
     "Silent mode": "Sessiz mod",
     "Replies appear as text on the screen": "Yanıtlar ekranda yazı olarak çıkar",
+    "Show the text too": "Yazıyı da göster",
+    "What you said, what Claude is doing and its reply, next to the pointer":
+        "Söylediğin, Claude'un yaptığı ve yanıtı imlecin yanında çıkar",
     "There is no free voice for this language yet, so replies appear on the screen":
         "Bu dil için henüz ücretsiz ses yok, yanıtlar ekranda çıkar",
     "Top bar": "Üst bar",

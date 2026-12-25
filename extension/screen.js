@@ -1,4 +1,4 @@
-// What the assistant shows on the screen itself: its own mouse pointer, and in silent mode what it says.
+// What the assistant shows on the screen itself: its own mouse pointer, and what it hears, does and says.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -9,6 +9,7 @@ import {POINTER, REST, TIP, draw, drawPointer} from './penguin.js';
 
 const AFTER = 1500; // milliseconds the pointer stays after a step, so that it does not flicker between two
 const STILL = 6000; // the same when no end was reported
+const READ = 2500; // milliseconds a reply stays after it was read out
 
 // Only for the eyes in front of the screen. The pictures SkyTux takes for Claude are painted separately, and what lies
 // under the pointer or the text has to be in them. A test sets everywhere to see it in a picture.
@@ -46,7 +47,7 @@ export class Screen {
         global.stage.add_child(this._layer);
         this._tracker = global.backend.get_cursor_tracker();
         this._seat = global.stage.context.get_backend().get_default_seat();
-        this._working = this._virtual = this._held = this._broken = this._brief = false;
+        this._working = this._virtual = this._held = this._broken = this._brief = this._spoken = false;
         this._pointerTimer = new Timer();
         this._checkTimer = new Timer();
         this._textTimer = new Timer();
@@ -146,9 +147,11 @@ export class Screen {
             this.hush();
     }
 
-    // Shows text next to the pointer. What is only about the current step is brief: it moves along and gives way.
-    say(text, brief = false) {
+    // Shows text next to the pointer. What is only about the current step is brief: it moves along and gives way. What is
+    // read out at the same time is held until release().
+    say(text, {brief = false, held = false} = {}) {
         this._brief = brief;
+        this._spoken = held;
         this._text.text = text;
         this._bubble[brief ? 'add_style_class_name' : 'remove_style_class_name']('okaytux-brief');
         const fresh = !this._bubble.visible;
@@ -158,13 +161,28 @@ export class Screen {
             this._bubble.opacity = 0;
             this._bubble.ease({opacity: 255, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
         }
-        // Time to read it, and to look there first.
-        this._textTimer.start(brief ? STILL : Math.min(25000, 3000 + text.length * 75), () => this.hush());
+        if (held)
+            this._textTimer.stop();
+        else
+            this._textTimer.start(brief ? STILL : this._reading(), () => this.hush());
+    }
+
+    // Time to read the text, and to look there first
+    _reading() {
+        return Math.min(25000, 3000 + this._text.text.length * 75);
+    }
+
+    // The voice has ended: at the end of the text, or because the rest is to be read.
+    release(unread) {
+        if (!this._spoken)
+            return;
+        this._spoken = false;
+        this._textTimer.start(unread ? this._reading() : READ, () => this.hush());
     }
 
     hush() {
         this._textTimer.stop();
-        this._brief = false;
+        this._brief = this._spoken = false;
         this._bubble.remove_all_transitions();
         this._bubble.hide();
     }

@@ -12,6 +12,7 @@ INCLUDED = Path(__file__).resolve().parent.parent / "vendor/skytux"
 DEFAULTS = {
     "language": "",  # such as tr; empty means the language of the desktop
     "speak": True,  # read the replies out; otherwise they appear as text on the screen
+    "captions": True,  # show what was said, what Claude does and its reply as text also when they are read out
     "model": "sonnet",
     "effort": "low",
     "microphone": "",  # the name of a PipeWire source; empty means the default one

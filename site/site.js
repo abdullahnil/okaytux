@@ -23,7 +23,7 @@ const EN = {
   "page.stop": "Esc stops it too. In the app it is enough to say “stop”, “dur” or “iptal”.", "page.pic": "An orange and black arrow with a penguin wearing a headset",
   "faces.title": "Its face tells you what it does", "faces.text": "The penguin in the top bar looks different in every state. Point at it while it sleeps and it half opens its eyes.",
   "faces.pic": "The penguin, large", "faces.group": "States", "faces.loud": "How loud you are", "faces.mic": "Try it with my voice", "faces.micnote": "If you switch the microphone on, only the loudness is measured. Nothing is recorded or leaves your browser.",
-  "silent.title": "Speakers off? It writes.", "silent.text": "In silent mode nothing is read out. What you said, what Claude is doing and its reply appear as text next to your pointer. Switch it on in the penguin's right-click menu, even in the middle of a conversation.",
+  "silent.title": "Speakers off? It writes.", "silent.text": "What you said, what Claude is doing and its reply appear as text next to your pointer, so you notice at once when you were misheard. In silent mode there is only the text and nothing is read out. Switch it on in the penguin's right-click menu, even in the middle of a conversation.",
   "silent.sample": "Hear the spoken version", "silent.arena": "Silent mode demo", "silent.hint": "Move your mouse here, or tap",
   "yours.title": "You choose its place and its keys", "yours.place": "Place in the top bar", "place.1": "Far left", "place.2": "Left", "place.3": "Right", "place.4": "Far right",
   "yours.key": "Keyboard shortcut", "yours.keynote": "Click to change it, then press the new keys. The shortcut works on this page too.",
@@ -33,7 +33,7 @@ const EN = {
   "flow.mic": "Microphone", "flow.mic2": "only when you switch it on", "flow.vad": "Speech finder", "flow.stt": "Dictation", "flow.stt2": "Claude Code's own", "flow.llm2": "decides what to do", "flow.sky2": "asks permission, uses mouse and keyboard", "flow.tts": "Reading aloud",
   "langs.title": "Understands 20 languages, speaks 19",
   "inst.title": "Install", "inst.not": "OkayTux is not published yet. The commands below will work once the source code is open.",
-  "inst.early": "This is an early version ({{VERSION}}). It looks for a newer one once a day and installs it if you agree. If you have 0.8.1, run the commands one last time. If something goes wrong, <a href=\"https://github.com/abdullahnil/okaytux/issues\">report it on GitHub</a>.",
+  "inst.early": "This is an early version ({{VERSION}}). It looks for a newer one once a day and installs it if you agree. If you still have 0.8.1, run the commands one last time. If something goes wrong, <a href=\"https://github.com/abdullahnil/okaytux/issues\">report it on GitHub</a>.",
   "inst.s1": "Sign in to Claude Code.", "inst.s1t": "If you do not have it, <a href=\"https://code.claude.com/docs/en/setup\">install it first</a>. Use your claude.ai account; dictation does not work with an API key.", "inst.s2": "Run the commands.", "inst.s2t": "Pick your distribution and paste them into a terminal. The other packages it needs are installed too.",
   "inst.s3": "Open OkayTux from the application menu.", "inst.s3t": "The setup assistant checks what is missing, asks for language, voice and microphone, and downloads the speech models. You also choose there which applications Claude may use.", "inst.s4": "Log out and in once.", "inst.s4t": "The penguin moves into the top bar.",
   "inst.distro": "Distribution", "inst.copy": "Copy", "inst.need": "Needs GNOME 50 or 51, but no graphics card.", "inst.remove": "To remove it:", "inst.files": "The packages, release notes and SHA-256 sums are <a href=\"https://github.com/abdullahnil/okaytux/releases/latest\">on GitHub</a>.", "inst.pic1": "The setup assistant", "inst.pic3": "The page where you choose what Claude may use", "inst.pic2": "The window that shows the conversation",
@@ -245,7 +245,7 @@ function putBubble(el, box, x, y) {
   const left = Math.max(8, Math.min(box.clientWidth - el.offsetWidth - 8, x)), top = y + el.offsetHeight > box.clientHeight - 8 ? y - el.offsetHeight - 58 : y;
   el.style.transform = `translate(${left}px, ${Math.max(40, top)}px)`;
 }
-function bubbleSay(text, brief) { if (!silent) return; $("span", bubble).textContent = text; bubble.classList.toggle("brief", !!brief); bubble.hidden = false; putBubble(bubble, desk, deskHand.x + 30, deskHand.y + 50); }
+function bubbleSay(text, brief) { $("span", bubble).textContent = text; bubble.classList.toggle("brief", !!brief); bubble.hidden = false; putBubble(bubble, desk, deskHand.x + 30, deskHand.y + 50); }
 deskHand.moved = () => { if (!bubble.hidden) putBubble(bubble, desk, deskHand.x + 30, deskHand.y + 50); };
 function stepSay(text) { talkIt.textContent = text; bubbleSay(text, true); }
 
@@ -390,7 +390,7 @@ desk.addEventListener("pointermove", e => { if (!deskJob?.driving || e.pointerTy
 desk.addEventListener("pointerdown", () => { if (deskJob?.driving) endDesk(w().took); });
 $$("[data-mode]").forEach(b => b.addEventListener("click", () => {
   silent = b.dataset.mode === "silent"; $$("[data-mode]").forEach(o => o.setAttribute("aria-pressed", o === b));
-  if (silent) { hush(); if (deskJob && talkIt.textContent) bubbleSay(talkIt.textContent, mood("desk").state !== "speaking"); } else bubble.hidden = true;
+  if (silent) hush();
 }));
 
 /* ---------- it uses this page ---------- */

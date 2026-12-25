@@ -70,10 +70,13 @@ applications you allowed. The assistant tells you if another version of the exte
 20 languages can be spoken. Replies are read out in all of them but Japanese; the assistant shows the licence of each
 voice. Those for Turkish, Hindi, Indonesian and Korean are not for commercial use.
 
-## Silent mode
+## Text on the screen and silent mode
 
-Switch it on in the penguin's menu (right click) or in the settings, also in the middle of a conversation. Nothing is read
-out then. What you said, what Claude is doing and its reply appear as text next to the mouse pointer.
+What you said, what Claude is doing and its reply appear as text next to the mouse pointer, so you notice at once when you
+were misheard. You can switch the text off in the settings, for example while you share your screen.
+
+In silent mode nothing is read out and there is only the text. Switch it on in the penguin's menu (right click) or in the
+settings, also in the middle of a conversation.
 
 ## Whose mouse is it?
 

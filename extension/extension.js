@@ -55,7 +55,7 @@ const STATES = {
     speaking: tr('Speaking', 'Konuşuyor'),
 };
 
-// What Claude does at the moment, for the silent mode
+// What Claude does at the moment, for the text next to the pointer
 const STEPS = {
     look: tr('Looking…', 'Bakıyor…'),
     open: tr('Opening {app}…', '{app} açılıyor…'),
@@ -256,7 +256,7 @@ export default class OkayTuxExtension extends Extension {
 
     // Takes over what the window has written to the settings.
     _reload() {
-        const {shortcut = SHORTCUT, position = 'right', speak = true} = settings();
+        const {shortcut = SHORTCUT, position = 'right', speak = true, captions = true} = settings();
         if (shortcut !== this._shortcut)
             this._setShortcut(shortcut);
         if (position !== this._place) {
@@ -265,7 +265,8 @@ export default class OkayTuxExtension extends Extension {
         }
         this._silent = !speak;
         this._quiet.setOrnament(this._silent ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
-        if (speak)
+        this._writes = this._silent || captions;
+        if (!this._writes)
             this._screen.hush();
         this._process?.get_stdin_pipe().write_all(new TextEncoder().encode(speak ? 'speak\n' : 'silent\n'), null);
         this._changed();
@@ -433,29 +434,31 @@ export default class OkayTuxExtension extends Extension {
         }
         if (step !== undefined) { // null at its end
             this._screen.work(['click', 'drag', 'scroll'].includes(step?.mouse));
-            if (step && this._silent)
-                this._screen.say(STEPS[step.name].replace('{app}', () => step.app), true);
+            if (step && this._writes)
+                this._screen.say(STEPS[step.name].replace('{app}', () => step.app), {brief: true});
             return;
         }
         if (heard) {
             this._texts.heard.text = `${tr('You', 'Sen')}: ${heard}`;
             this._texts.heard.show();
             this._remember('you', heard);
-            if (this._silent)
+            if (this._writes)
                 this._screen.say(`“${heard}”`);
         }
         if (said) {
             this._texts.said.text = `Claude: ${said}`;
             this._texts.said.show();
             this._remember('claude', said);
-            if (silent)
-                this._screen.say(said);
+            if (silent || this._writes)
+                this._screen.say(said, {held: state === 'speaking'});
         }
         if (setup)
             this._openWindow('--setup');
         else if (error)
             this._fail(error);
         this._show(state ?? this._state);
+        if (this._state !== 'speaking')
+            this._screen.release(this._silent);
     }
 
     _fail(text) {

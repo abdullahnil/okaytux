@@ -227,6 +227,12 @@ class SettingsPage(Adw.PreferencesPage):
         self._silent = SilentRow(settings["language"], not settings["speak"], lambda active: self._voice(speak=not active))
         speech.add(LanguageRow(settings["language"], lambda code: self._voice(language=code)))
         speech.add(self._silent.row)
+        self._captions = Adw.SwitchRow(title=_("Show the text too"),
+                                       subtitle=_("What you said, what Claude is doing and its reply, next to the pointer"))
+        self._captions.connect("notify::active", lambda *_args: self._captions.get_sensitive()
+                               and self._save(captions=self._captions.get_active()))
+        self._show_captions()
+        speech.add(self._captions)
         rows = MicrophoneRows(settings["microphone"], lambda name: self._save(microphone=name))
         speech.add(rows.choice)
         speech.add(rows.test)
@@ -290,11 +296,20 @@ class SettingsPage(Adw.PreferencesPage):
                                                                   else int(row.get_value())}))
         return row
 
+    def _show_captions(self):
+        """Without a voice the text is all there is, so it cannot be switched off."""
+        settings = self._window.settings
+        choice = settings["speak"] and VOICES.get(settings["language"]) is not None
+        self._captions.set_sensitive(False)  # so that this change is not saved
+        self._captions.set_active(settings["captions"] or not choice)
+        self._captions.set_sensitive(choice)
+
     def _switched(self, silent):
         """The panel's menu has the silent mode too."""
         if silent == self._window.settings["speak"]:
             self._window.settings = config.load()
             self._silent.show(not self._window.settings["speak"])
+            self._show_captions()
 
     def _save(self, **changes):
         self._window.settings = config.save(changes)
@@ -304,6 +319,7 @@ class SettingsPage(Adw.PreferencesPage):
         self._save(**changes)
         settings = self._window.settings
         self._silent.show_language(settings["language"])
+        self._show_captions()
         voice = VOICES.get(settings["language"]) if settings["speak"] else None
         if not parts.voice_ready(voice):
             toast = self._window.toast(f"{voice.name}: {_('Installing…')}", 0)
