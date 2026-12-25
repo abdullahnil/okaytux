@@ -1,0 +1,6 @@
+.skytux-voice-off { opacity: 160; color: rgba(255, 255, 255, 0.6); }
+.skytux-voice-listening { color: #57e389; }
+.skytux-voice-hearing { color: #33d17a; background-color: rgba(51, 209, 122, 0.35); border-radius: 99px; }
+.skytux-voice-thinking { color: #f8e45c; }
+.skytux-voice-speaking { color: #62a0ea; }
+.skytux-voice-text { max-width: 26em; padding: 6px 12px; }

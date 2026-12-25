@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skytux-voice"
+version = "0.1.0"
+description = "Talk with Claude Code about your Linux desktop"
+requires-python = ">=3.11"
+dependencies = ["numpy>=2", "onnxruntime>=1.20", "piper-tts>=1.9,<2", "pyte>=0.8.2,<0.9"]
+
+[project.scripts]
+skytux-voice = "skytux_voice.__main__:main"
+
+[tool.setuptools]
+packages = ["skytux_voice"]
