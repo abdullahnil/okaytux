@@ -81,8 +81,8 @@ TR = {
     "Good to know": "Bilmen gerekenler",
     "Only SkyTux's four tools: no files, no terminal, no browser extension":
         "Yalnızca SkyTux'ın dört aracını kullanır; dosya, terminal ve tarayıcı eklentisi yok",
-    "SkyTux asks you before each new application, and only a click counts":
-        "SkyTux her yeni uygulama için sana sorar ve yalnızca tıklaman geçerlidir",
+    "SkyTux asks you before each application you have not allowed, and only a click counts":
+        "SkyTux izin vermediğin her uygulama için sana sorar ve yalnızca tıklaman geçerlidir",
     "Claude can make mistakes, so keep an eye on what it does":
         "Claude hata yapabilir, ne yaptığına göz kulak ol",
     "Whoever is heard can give commands, so switch it off when you do not need it":
@@ -151,6 +151,48 @@ TR = {
     "The voice could not be downloaded": "Ses indirilemedi",
     "About OkayTux": "OkayTux Hakkında",
     "Talk with Claude Code about your desktop": "Masaüstünü Claude Code ile konuşarak kullan",
+    "What may Claude use?": "Claude neleri kullanabilsin?",
+    "SkyTux asks you when Claude needs an application for the first time. You can answer some of these questions now, or change nothing here.":
+        "Claude bir uygulamaya ilk kez ihtiyaç duyduğunda SkyTux sana sorar. İstersen bazılarını şimdiden yanıtlayabilir, "
+        "istersen burada hiçbir şeyi değiştirmeyebilirsin.",
+    "Do not ask about ordinary applications": "Sıradan uygulamalarda sorma",
+    "Browser, music, office and so on. Claude can do there whatever you can, also on websites where you are signed in":
+        "Tarayıcı, müzik, ofis gibi. Claude oralarda senin yapabildiğin her şeyi yapabilir; oturumunun açık olduğu siteler dahil",
+    "Dangerous applications": "Tehlikeli uygulamalar",
+    "Best left off: SkyTux then asks when one is needed, and you see what for. If you allow one here, a misunderstanding, a voice from a video or a text on a web page can be enough to do lasting damage.":
+        "Kapalı kalmaları en iyisi: gerektiğinde SkyTux sorar, sen de ne için istendiğini görürsün. Burada izin verirsen "
+        "bir yanlış anlama, videodan gelen bir ses ya da web sayfasındaki bir yazı kalıcı zarar vermeye yetebilir.",
+    "Terminals": "Terminaller",
+    "Runs any command as you": "Senin adına her komutu çalıştırır",
+    "In {app}, Claude can run any command as you. It could delete all your files, install programs, or send your passwords and private files to someone.":
+        "Claude {app} içinde senin adına her komutu çalıştırabilir. Bütün dosyalarını silebilir, program kurabilir, "
+        "parolalarını ve özel dosyalarını başkasına gönderebilir.",
+    "File managers": "Dosya yöneticileri",
+    "Can delete all your files and start programs": "Bütün dosyalarını silebilir, program başlatabilir",
+    "In {app}, Claude can open, move and delete all your files, and start programs.":
+        "Claude {app} içinde bütün dosyalarını açabilir, taşıyabilir, silebilir ve program başlatabilir.",
+    "Code editors": "Kod düzenleyicileri",
+    "Have a terminal inside, so they can do all that a terminal can":
+        "İçlerinde terminal vardır, terminalin yapabildiği her şeyi yapabilirler",
+    "{app} can run code and commands as you. Claude could delete all your files, install programs, or send your passwords and private files to someone.":
+        "{app} senin adına kod ve komut çalıştırabilir. Claude bütün dosyalarını silebilir, program kurabilir, parolalarını "
+        "ve özel dosyalarını başkasına gönderebilir.",
+    "System settings and tools": "Sistem ayarları ve araçları",
+    "Can break the system or lock you out": "Sistemi bozabilir ya da seni bilgisayarına giremez hale getirebilir",
+    "In {app}, Claude can change how your computer works. It could remove programs, switch off protection, erase a disk or lock you out.":
+        "Claude {app} içinde bilgisayarının çalışmasını değiştirebilir. Program kaldırabilir, korumaları kapatabilir, disk "
+        "silebilir ya da seni bilgisayarına giremez hale getirebilir.",
+    "Permissions": "İzinler",
+    "SkyTux in Claude Code uses the same list. It asks again about what you take back the next time it starts.":
+        "Claude Code'daki SkyTux da aynı listeyi kullanır. Geri aldığın izinler bir sonraki açılışta yeniden sorulur.",
+    "Other allowed applications": "İzin verilen diğer uygulamalar",
+    "{n} allowed": "{n} izinli",
+    "Take back": "Geri al",
+    "Allow {app} for good?": "{app} için kalıcı izin verilsin mi?",
+    "SkyTux will not ask about it again, and there is no undo for what Claude does there.":
+        "SkyTux bunu bir daha sormaz ve Claude'un orada yaptıkları geri alınamaz.",
+    "Keep asking": "Sormaya devam et",
+    "Allow anyway": "Yine de izin ver",
 }
 
 _turkish = (os.environ.get("LANGUAGE") or os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")

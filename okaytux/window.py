@@ -3,6 +3,7 @@ import json
 
 from . import checks, config, parts, text  # noqa: F401
 from .widgets import (APP, LanguageRow, MicrophoneRows, SilentRow, background, button, load_css)
+from .permissions import Permissions
 from .wizard import Wizard, complete, examples
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
@@ -10,7 +11,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 from .text import _
 from .voices import VOICES
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 SKYTUX = "https://github.com/Yusuf-Yonturk/skytux"
 PANEL = ("org.gnome.Shell", "/io/github/abdullahnil/OkayTux", "io.github.abdullahnil.OkayTux")
 
@@ -256,6 +257,9 @@ class SettingsPage(Adw.PreferencesPage):
         claude.add(self._number("idle_minutes", _("Switch off by itself"), _("Minutes without speech; 0 means never"),
                                 0, 120, 1, 0))
         self.add(claude)
+
+        for group in Permissions(window, everything=True).groups:
+            self.add(group)
 
         setup = Adw.PreferencesGroup(title=_("Setup"))
         again = Adw.ButtonRow(title=_("Run the setup assistant again"), end_icon_name="go-next-symbolic")

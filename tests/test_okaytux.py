@@ -1,9 +1,12 @@
 import json
+import os
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from okaytux import config, session
+from okaytux import allowed, config, session
 from okaytux.assistant import Assistant, is_stop, step
 from okaytux.ears import BEFORE, STARTS, Splitter
 from okaytux.mouth import plain
@@ -20,6 +23,23 @@ class Script:
 
     def reset(self):
         pass
+
+
+class AllowedTest(unittest.TestCase):
+    def test_changes_the_list_skytux_reads(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": folder}):
+            self.assertEqual(allowed.load(), set())
+            allowed.change(allow={"org.gnome.ptyxis", "*"})
+            allowed.change(allow={"brave-browser"}, forget={"*", "never-there"})
+            self.assertEqual(allowed.load(), {"org.gnome.ptyxis", "brave-browser"})
+            self.assertEqual((Path(folder) / "skytux/allowed").stat().st_mode & 0o777, 0o600)
+
+    def test_claude_cannot_reach_the_window_that_gives_permissions(self):
+        self.assertEqual(allowed.tier("io.github.abdullahnil.OkayTux"), "never")
+
+    def test_tells_what_is_risky_about_an_application(self):
+        self.assertEqual([allowed.kind(each) for each in ("System;TerminalEmulator;", "FileManager;", "TextEditor;IDE;", None)],
+                         ["terminal", "files", "code", "system"])
 
 
 class SplitterTest(unittest.TestCase):

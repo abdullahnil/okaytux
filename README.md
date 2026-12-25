@@ -28,7 +28,7 @@ A conversation is remembered for 30 minutes after that.
     ./install.sh
 
 It opens a setup assistant, which checks what is needed, lets you choose the language, voice and microphone, downloads
-the speech models and asks for Claude Code's permission. You log out and in once at the end.
+the speech models, asks for Claude Code's permission and lets you choose what Claude may use. You log out and in once at the end.
 
 <img src="docs/setup.png" width="280" alt="The setup assistant"> <img src="docs/window.png" width="280" alt="The window with a conversation">
 
@@ -64,7 +64,13 @@ and `skytux`, the folder of another SkyTux to use instead of the included one.
 ## Safety
 
 - The session has SkyTux's four tools and nothing else: no shell, files, browser extension, plugins or connectors.
-- SkyTux still asks in its own window before an application is used. Only a click answers it, never a voice.
+- SkyTux asks in its own window before an application is used that you have not allowed. Only a click answers it, never a
+  voice.
+- In the setup assistant and the settings you can allow applications beforehand, and take it back. One switch covers the
+  ordinary ones. Terminals, file managers, code editors and system tools have to be allowed one by one, after a warning,
+  and are best left off. Password managers cannot be allowed.
+- Claude cannot use OkayTux's own window, so it cannot give itself permissions there. This holds for the included SkyTux,
+  not for another one, such as in Claude Code: the list is shared.
 - **Whoever is heard can give commands**, also a video. Switch it off when you do not need it. Locking the screen
   switches it off.
 - Other programs of yours can press the button too, over D-Bus. The panel always shows when it listens.

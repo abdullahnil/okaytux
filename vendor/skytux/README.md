@@ -14,5 +14,6 @@ What was changed, line by line in [changes.patch](changes.patch):
   Offered to SkyTux: [#6](https://github.com/Yusuf-Yonturk/skytux/pull/6)
 - "All ordinary applications" does not include terminals, code editors, file managers and system settings. Each of
   those is still asked about. The assistant also cannot use the window it runs in.
+- It cannot use OkayTux's own window either, because applications can be allowed there.
 
 SkyTux's tests, documentation and history are in its own repository.

@@ -5,13 +5,14 @@ from pathlib import Path
 from gi.repository import Adw, GLib, Gtk
 
 from . import checks, config, parts
+from .permissions import Permissions
 from .text import _, use
 from .voices import VOICES
 from .widgets import APP, LanguageRow, MicrophoneRows, SilentRow, background, button, say
 
 SAFETY = (
     ("security-high-symbolic", "Only SkyTux's four tools: no files, no terminal, no browser extension"),
-    ("input-mouse-symbolic", "SkyTux asks you before each new application, and only a click counts"),
+    ("input-mouse-symbolic", "SkyTux asks you before each application you have not allowed, and only a click counts"),
     ("audio-input-microphone-symbolic", "Whoever is heard can give commands, so switch it off when you do not need it"),
     ("network-transmit-symbolic", "Speech goes to Anthropic to become text"),
     ("dialog-warning-symbolic", "Claude can make mistakes, so keep an eye on what it does"),
@@ -175,9 +176,14 @@ class Wizard(Adw.Bin):
             facts.add(row)
         page = self._page("trust", _("Your permission"),
                           _("Claude Code asks once whether it may work in the assistant's own, empty folder. "
-                            "Choose “Yes, I trust this folder”."), [group, facts], self._ready)
+                            "Choose “Yes, I trust this folder”."), [group, facts], self._permissions)
         page.forward.set_sensitive(False)
         return page
+
+    def _permissions(self):
+        return self._page("permissions", _("What may Claude use?"),
+                          _("SkyTux asks you when Claude needs an application for the first time. You can answer some of these "
+                            "questions now, or change nothing here."), Permissions(self._window).groups, self._ready)
 
     def _ready(self):
         loaded = all(checks.extension_state(each) == "active" for each in (checks.OURS, checks.SKYTUX))

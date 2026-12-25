@@ -265,10 +265,18 @@ index 66d889e..8ccb5d8 100644
              own = [w for w in windows if names & _name_parts(w.app)]
              found = next((w for w in reversed(new) if w in own), None)
 diff --git a/skytux/policy.py b/skytux/policy.py
-index 0a16555..78ef192 100644
+index 0a16555..23d727f 100644
 --- a/skytux/policy.py
 +++ b/skytux/policy.py
-@@ -18,10 +18,12 @@ _RISKY = frozenset("""
+@@ -11,17 +11,19 @@ _NEVER = frozenset("""
+     dashlane nordpass qtpass buttercup goldwarden roboform authenticator yubioath keysmith
+ """.split())
+ _NEVER_PREFIXES = ("keepass", "kwallet", "pinentry", "kscreenlocker", "kdesu", "kded", "polkit",
+-                   "ksecret", "secretprompt", "keeperpassword", "anthropic", "claude", "hyprland", "hyprpolkit", "policykit", "soteria")
++                   "ksecret", "secretprompt", "keeperpassword", "anthropic", "claude", "okaytux", "hyprland", "hyprpolkit", "policykit", "soteria")
+ # These, or a terminal panel inside them, run commands or change the system, which the question points out.
+ _RISKY = frozenset("""
+     konsole yakuake kitty alacritty foot footclient wezterm ghostty ptyxis terminal terminator tilix blackbox
      kgx st cosmicterm warp tabby krunner code codium vscodium cursor windsurf zed
      antigravity kiro trae dolphin konqueror krusader kate kdevelop geany qtcreator builder emacs
      guake tilda sakura hyper rio contour terminology termite
