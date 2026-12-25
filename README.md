@@ -12,6 +12,9 @@ Say it "OK Tux". You start it with a click on the penguin or with **Ctrl+Alt+O**
 > **Built on [SkyTux](https://github.com/Yusuf-Yonturk/skytux) by Yusuf Yontürk**, which gives Claude its eyes and hands.
 > See [Credits](#credits).
 
+**This is an early version.** It has mostly been tried on test desktops so far. If something does not work, please
+[open an issue](https://github.com/abdullahnil/okaytux/issues).
+
 ## How it works
 
 1. A small model (Silero VAD) finds speech in the microphone **on your computer**.
@@ -25,6 +28,8 @@ A conversation is remembered for 30 minutes after that.
 
 ## Install
 
+    git clone https://github.com/abdullahnil/okaytux
+    cd okaytux
     ./install.sh
 
 It opens a setup assistant, which checks what is needed, lets you choose the language, voice and microphone, downloads
