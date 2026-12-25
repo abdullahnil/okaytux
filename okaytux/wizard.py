@@ -224,7 +224,7 @@ class Wizard(Adw.Bin):
 
         def failed(error):
             self._checking = False
-            print(f"yamak: {error}")
+            print(f"okaytux: {error}")
 
         def again():
             if not self._checking:
@@ -352,8 +352,8 @@ class Wizard(Adw.Bin):
         page.forward.set_sensitive(given)
 
     def _ask_trust(self):
-        if not checks.open_terminal(parts.REQUIREMENTS.parent / "bin/yamak", "trust"):
-            self._window.toast(_("No terminal was found. Run this in one: yamak trust"))
+        if not checks.open_terminal(parts.REQUIREMENTS.parent / "bin/okaytux", "trust"):
+            self._window.toast(_("No terminal was found. Run this in one: okaytux trust"))
 
 
 def examples():

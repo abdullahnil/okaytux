@@ -1,14 +1,14 @@
 [Desktop Entry]
 Type=Application
-Name=Yamak
+Name=OkayTux
 GenericName=Voice Assistant
 GenericName[tr]=Sesli Asistan
 Comment=Talk with Claude Code about your desktop
 Comment[tr]=Masaüstünü Claude Code ile konuşarak kullan
 Exec=@PROGRAM@
-Icon=io.github.abdullahnil.Yamak
+Icon=io.github.abdullahnil.OkayTux
 Terminal=false
 Categories=Utility;Accessibility;
-Keywords=claude;voice;speech;assistant;yamak;skytux;ses;asistan;konuş;
+Keywords=claude;voice;speech;assistant;okaytux;skytux;ses;asistan;konuş;
 StartupNotify=true
-StartupWMClass=io.github.abdullahnil.Yamak
+StartupWMClass=io.github.abdullahnil.OkayTux

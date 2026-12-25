@@ -68,8 +68,8 @@ TR = {
         "“Yes, I trust this folder” seçeneğini seç.",
     "Open the question": "Soruyu aç",
     "Permission given": "İzin verildi",
-    "No terminal was found. Run this in one: yamak trust":
-        "Terminal bulunamadı. Bir terminalde şunu çalıştır: yamak trust",
+    "No terminal was found. Run this in one: okaytux trust":
+        "Terminal bulunamadı. Bir terminalde şunu çalıştır: okaytux trust",
     "Good to know": "Bilmen gerekenler",
     "Only SkyTux's four tools: no files, no terminal, no browser extension":
         "Yalnızca SkyTux'ın dört aracını kullanır; dosya, terminal ve tarayıcı eklentisi yok",
@@ -120,17 +120,17 @@ TR = {
     "Setup": "Kurulum",
     "Run the setup assistant again": "Kurulum sihirbazını yeniden çalıştır",
     "Changes apply the next time you switch it on.": "Değişiklikler bir sonraki açılışta geçerli olur.",
-    "Yamak sees and uses your windows through SkyTux, a project by Yusuf Yontürk. It includes a copy with small changes.":
-        "Yamak, pencerelerini Yusuf Yontürk'ün SkyTux projesi sayesinde görür ve kullanır. İçinde SkyTux'ın küçük "
+    "OkayTux sees and uses your windows through SkyTux, a project by Yusuf Yontürk. It includes a copy with small changes.":
+        "OkayTux, pencerelerini Yusuf Yontürk'ün SkyTux projesi sayesinde görür ve kullanır. İçinde SkyTux'ın küçük "
         "değişiklikler yapılmış bir kopyası vardır.",
-    "Yamak is independent. The author of SkyTux and Anthropic are not responsible for it.":
-        "Yamak bağımsız bir projedir. SkyTux'ın geliştiricisi ve Anthropic bu uygulamadan sorumlu değildir.",
+    "OkayTux is independent. The author of SkyTux and Anthropic are not responsible for it.":
+        "OkayTux bağımsız bir projedir. SkyTux'ın geliştiricisi ve Anthropic bu uygulamadan sorumlu değildir.",
     "SkyTux on GitHub": "GitHub'da SkyTux",
     "Seeing and using windows: SkyTux": "Pencereleri görme ve kullanma: SkyTux",
     "Contributors": "Katkıda bulunanlar",
     "Hearing and speaking": "Duyma ve konuşma",
     "The voice could not be downloaded": "Ses indirilemedi",
-    "About Yamak": "Yamak Hakkında",
+    "About OkayTux": "OkayTux Hakkında",
     "Talk with Claude Code about your desktop": "Masaüstünü Claude Code ile konuşarak kullan",
 }
 

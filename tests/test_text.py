@@ -2,7 +2,7 @@ import ast
 import unittest
 from pathlib import Path
 
-from yamak import text
+from okaytux import text
 
 
 class TranslationTest(unittest.TestCase):

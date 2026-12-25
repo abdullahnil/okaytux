@@ -12,7 +12,7 @@ from .voices import VOICES
 
 VERSION = "0.4.0"
 SKYTUX = "https://github.com/Yusuf-Yonturk/skytux"
-PANEL = ("org.gnome.Shell", "/io/github/abdullahnil/Yamak", "io.github.abdullahnil.Yamak")
+PANEL = ("org.gnome.Shell", "/io/github/abdullahnil/OkayTux", "io.github.abdullahnil.OkayTux")
 
 STATES = {
     "off": ("audio-input-microphone-symbolic", "Off", "Click to talk"),
@@ -191,7 +191,7 @@ class SettingsPage(Adw.PreferencesPage):
 
 class Window(Adw.ApplicationWindow):
     def __init__(self, app, setup):
-        super().__init__(application=app, title="Yamak", default_width=560, default_height=720,
+        super().__init__(application=app, title="OkayTux", default_width=560, default_height=720,
                          width_request=360, height_request=480)
         self.settings = config.load()
         text.use(self.settings["language"])
@@ -221,7 +221,7 @@ class Window(Adw.ApplicationWindow):
         stack.add_titled_with_icon(self._talk, "talk", _("Talk"), "audio-input-microphone-symbolic")
         stack.add_titled_with_icon(SettingsPage(self), "settings", _("Settings"), "emblem-system-symbolic")
         header = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE))
-        about = Gtk.Button(icon_name="help-about-symbolic", tooltip_text=_("About Yamak"))
+        about = Gtk.Button(icon_name="help-about-symbolic", tooltip_text=_("About OkayTux"))
         about.connect("clicked", lambda _button: self._about())
         header.pack_end(about)
         view = Adw.ToolbarView(content=stack)
@@ -229,12 +229,12 @@ class Window(Adw.ApplicationWindow):
         self._toasts.set_child(view)
 
     def _about(self):
-        about = Adw.AboutDialog(application_name="Yamak", application_icon=APP, version=VERSION,
+        about = Adw.AboutDialog(application_name="OkayTux", application_icon=APP, version=VERSION,
                                 developer_name="abdullahnil", license_type=Gtk.License.GPL_3_0, comments="\n\n".join((
                                     _("Talk with Claude Code about your desktop"),
-                                    _("Yamak sees and uses your windows through SkyTux, a project by Yusuf Yontürk. "
+                                    _("OkayTux sees and uses your windows through SkyTux, a project by Yusuf Yontürk. "
                                       "It includes a copy with small changes."),
-                                    _("Yamak is independent. The author of SkyTux and Anthropic are not responsible for it."))))
+                                    _("OkayTux is independent. The author of SkyTux and Anthropic are not responsible for it."))))
         about.add_link(_("SkyTux on GitHub"), SKYTUX)
         about.add_credit_section(_("Seeing and using windows: SkyTux"),
                                  [f"Yusuf Yontürk {SKYTUX}", f"{_('Contributors')} {SKYTUX}/graphs/contributors"])
@@ -259,4 +259,4 @@ def main(setup=False):
         return 0
 
     app.connect("command-line", run)
-    return app.run(["yamak", *(["--setup"] if setup else [])])
+    return app.run(["okaytux", *(["--setup"] if setup else [])])

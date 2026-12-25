@@ -7,10 +7,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-const PROGRAM = GLib.build_filenamev([GLib.get_user_data_dir(), 'yamak', 'app', 'bin', 'yamak']);
-const SETTINGS = GLib.build_filenamev([GLib.get_user_config_dir(), 'yamak', 'config.json']);
-const APP = 'io.github.abdullahnil.Yamak';
-const PATH = '/io/github/abdullahnil/Yamak';
+const PROGRAM = GLib.build_filenamev([GLib.get_user_data_dir(), 'okaytux', 'app', 'bin', 'okaytux']);
+const SETTINGS = GLib.build_filenamev([GLib.get_user_config_dir(), 'okaytux', 'config.json']);
+const APP = 'io.github.abdullahnil.OkayTux';
+const PATH = '/io/github/abdullahnil/OkayTux';
 // For the application's window. Status and Changed carry JSON: {state, messages: [[who, text], ...]}.
 const INTERFACE = `<node><interface name="${APP}">
 <method name="Toggle"/>
@@ -42,9 +42,9 @@ const STATES = {
     speaking: ['audio-volume-high-symbolic', tr('Speaking', 'Konuşuyor')],
 };
 
-export default class YamakExtension extends Extension {
+export default class OkayTuxExtension extends Extension {
     enable() {
-        this._button = new PanelMenu.Button(0.5, 'Yamak');
+        this._button = new PanelMenu.Button(0.5, 'OkayTux');
         this._icon = new St.Icon({style_class: 'system-status-icon'});
         this._button.add_child(this._icon);
 
@@ -72,7 +72,7 @@ export default class YamakExtension extends Extension {
         this._button.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._texts = {};
         for (const name of ['status', 'heard', 'said']) {
-            const label = this._texts[name] = new St.Label({style_class: 'yamak-text'});
+            const label = this._texts[name] = new St.Label({style_class: 'okaytux-text'});
             label.clutter_text.set({line_wrap: true, ellipsize: 0});
             const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
             item.add_child(label);
@@ -82,7 +82,7 @@ export default class YamakExtension extends Extension {
         this._texts.heard.hide();
         this._texts.said.hide();
         this._button.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this._button.menu.addAction(tr('Open Yamak', "Yamak'u aç"), () => this._openWindow());
+        this._button.menu.addAction(tr('Open OkayTux', "OkayTux'u aç"), () => this._openWindow());
 
         this._messages = [];
         this._object = Gio.DBusExportedObject.wrapJSObject(INTERFACE, {
@@ -118,9 +118,9 @@ export default class YamakExtension extends Extension {
         try {
             const context = global.create_app_launch_context(0, -1);
             Gio.AppInfo.create_from_commandline([PROGRAM, ...options].map(part => GLib.shell_quote(part)).join(' '),
-                'Yamak', Gio.AppInfoCreateFlags.NONE).launch([], context);
+                'OkayTux', Gio.AppInfoCreateFlags.NONE).launch([], context);
         } catch (error) {
-            Main.notifyError('Yamak', error.message);
+            Main.notifyError('OkayTux', error.message);
         }
     }
 
@@ -128,8 +128,8 @@ export default class YamakExtension extends Extension {
         this._state = state;
         const [icon, text] = STATES[state] ?? STATES.off;
         this._icon.icon_name = icon;
-        this._icon.style_class = `system-status-icon yamak-${state}`;
-        this._button.accessible_name = `Yamak: ${text}`;
+        this._icon.style_class = `system-status-icon okaytux-${state}`;
+        this._button.accessible_name = `OkayTux: ${text}`;
         this._texts.status.text = text;
         this._switch.label.text = state === 'off' ? tr('Start listening', 'Dinlemeyi başlat') : tr('Stop', 'Durdur');
         this._changed();
@@ -178,7 +178,7 @@ export default class YamakExtension extends Extension {
             try {
                 [line] = lines.read_line_finish_utf8(result);
             } catch (error) {
-                console.warn(`Yamak: ${error.message}`);
+                console.warn(`OkayTux: ${error.message}`);
             }
             if (process !== this._process)
                 return; // switched off meanwhile
@@ -189,7 +189,7 @@ export default class YamakExtension extends Extension {
             try {
                 this._report(JSON.parse(line));
             } catch (error) {
-                console.warn(`Yamak: ${error.message}`);
+                console.warn(`OkayTux: ${error.message}`);
             }
             this._read(process, lines);
         });
@@ -217,6 +217,6 @@ export default class YamakExtension extends Extension {
         this._texts.said.text = text;
         this._texts.said.show();
         this._remember('error', text);
-        Main.notifyError('Yamak', text);
+        Main.notifyError('OkayTux', text);
     }
 }

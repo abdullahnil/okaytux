@@ -5,8 +5,8 @@ from pathlib import Path
 
 from .voices import LANGUAGES
 
-DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "yamak"
-FILE = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "yamak/config.json"
+DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "okaytux"
+FILE = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "okaytux/config.json"
 INCLUDED = Path(__file__).resolve().parent.parent / "vendor/skytux"
 
 DEFAULTS = {

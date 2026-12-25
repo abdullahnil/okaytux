@@ -11,7 +11,7 @@ from gi.repository import Gio, GLib
 
 from .session import FOLDER, NotReady, find_claude
 
-OURS = "yamak@abdullahnil.github.io"
+OURS = "okaytux@abdullahnil.github.io"
 SKYTUX = "skytux@yusuf-yonturk.github.io"
 CLAUDE_FILE = Path.home() / ".claude.json"
 SHELL = ("org.gnome.Shell", "/org/gnome/Shell")
@@ -176,6 +176,6 @@ def microphones():
     for each in objects:
         properties = (each.get("info") or {}).get("props") or {}
         name = str(properties.get("node.name", ""))
-        if properties.get("media.class") == "Audio/Source" and not name.startswith("yamak"):
+        if properties.get("media.class") == "Audio/Source" and not name.startswith("okaytux"):
             found.append((name, properties.get("node.description") or name))
     return found

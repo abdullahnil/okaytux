@@ -45,7 +45,7 @@ def fetch(address, file, checksum, progress=lambda part: None):
     file.parent.mkdir(parents=True, exist_ok=True)
     part = file.with_name(file.name + ".part")
     digest = hashlib.sha256()
-    request = urllib.request.Request(address, headers={"User-Agent": "yamak"})
+    request = urllib.request.Request(address, headers={"User-Agent": "okaytux"})
     try:
         with urllib.request.urlopen(request, timeout=30) as source, part.open("wb") as target:
             size, done = int(source.headers.get("Content-Length") or 0), 0

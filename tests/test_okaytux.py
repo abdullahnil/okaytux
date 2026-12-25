@@ -2,10 +2,10 @@ import json
 import unittest
 from unittest import mock
 
-from yamak import config, session
-from yamak.assistant import is_stop
-from yamak.ears import BEFORE, STARTS, Splitter
-from yamak.mouth import plain
+from okaytux import config, session
+from okaytux.assistant import is_stop
+from okaytux.ears import BEFORE, STARTS, Splitter
+from okaytux.mouth import plain
 
 RULE = "─" * 40
 

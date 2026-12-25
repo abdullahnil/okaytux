@@ -1,12 +1,12 @@
 #!/usr/bin/python3
-"""yamak: the window. yamak listen: what the button in the panel runs."""
+"""okaytux: the window. okaytux listen: what the button in the panel runs."""
 import os
 import sys
 from pathlib import Path
 
 sys.path[0] = str(Path(__file__).resolve().parent.parent)
 
-from yamak.config import DATA
+from okaytux.config import DATA
 
 
 def main():
@@ -17,15 +17,15 @@ def main():
                 print('{"state": "off", "setup": true}', flush=True)
                 return 1
             os.execv(python, [python, "-B", os.path.realpath(__file__), "listen"])
-        from yamak import assistant
+        from okaytux import assistant
         return assistant.main()
     if sys.argv[1:] == ["trust"]:
-        from yamak import checks
+        from okaytux import checks
         return checks.ask_trust()
     if sys.argv[1:] in ([], ["--setup"]):
-        from yamak import window
+        from okaytux import window
         return window.main(sys.argv[1:] == ["--setup"])
-    print("Usage: yamak [--setup]", file=sys.stderr)
+    print("Usage: okaytux [--setup]", file=sys.stderr)
     return 2
 
 

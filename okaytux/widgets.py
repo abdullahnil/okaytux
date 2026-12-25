@@ -14,7 +14,7 @@ from . import checks, parts  # noqa: E402
 from .text import _  # noqa: E402
 from .voices import LANGUAGES, VOICES  # noqa: E402
 
-APP = "io.github.abdullahnil.Yamak"
+APP = "io.github.abdullahnil.OkayTux"
 
 CSS = """
 .voice-talk { min-width: 132px; min-height: 132px; padding: 0; transition: 200ms; }
@@ -151,7 +151,7 @@ class MicrophoneRows:
 
 def say(voice, text, done):
     """Reads a sentence out with the installed voice."""
-    code = ("import sys; from yamak.mouth import Mouth; Mouth(sys.argv[1]).say(sys.argv[2])")
+    code = ("import sys; from okaytux.mouth import Mouth; Mouth(sys.argv[1]).say(sys.argv[2])")
     root = str(parts.REQUIREMENTS.parent)
     background(lambda: subprocess.run([str(parts.PYTHON), "-B", "-c", code, voice.name, text], cwd=root,
                                       stderr=subprocess.DEVNULL, timeout=60), lambda _result: done(), lambda _error: done())
