@@ -5,6 +5,8 @@
 **You say it, it does it.** An open-source Skydive alternative for Linux that runs Claude Code. A penguin in the GNOME
 panel or a keyboard shortcut switches it on; from then on you just speak. Claude works in your windows and answers aloud.
 
+**[okaytux.abdullahnil.com](https://okaytux.abdullahnil.com)** shows it at work, in English and Turkish.
+
 Say it "OK Tux". You start it with a click on the penguin or with **Ctrl+Alt+O**; it does not wake up when you call it.
 
 <img src="docs/panel.png" width="560" alt="The penguin in the panel: asleep, starting, listening, hearing you, working and speaking">
