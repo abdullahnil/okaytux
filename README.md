@@ -5,7 +5,9 @@
 Talk with Claude Code about your GNOME desktop. A button in the panel switches it on; from then on you just speak.
 Claude works in your windows through [SkyTux](https://github.com/Yusuf-Yonturk/skytux) and answers aloud.
 
-This is a companion to SkyTux, not a part of it.
+SkyTux by [Yusuf Yontürk](https://github.com/Yusuf-Yonturk) is what gives Claude eyes and hands. A changed copy of it is
+included here; [vendor/skytux](vendor/skytux/README.md) says what was changed. This app is a project of its own: the
+author of SkyTux does not maintain it, and problems with it belong here.
 
 ## How it works
 
@@ -27,15 +29,19 @@ the speech models and asks for Claude Code's permission. You log out and in once
 
 <img src="docs/setup.png" width="280" alt="The setup assistant"> <img src="docs/window.png" width="280" alt="The window with a conversation">
 
-You need GNOME 50, PipeWire, Python 3.11+, SkyTux, and Claude Code signed in with a **claude.ai account**. Dictation does
+You need GNOME 50, PipeWire, Python 3.11+ and Claude Code signed in with a **claude.ai account**. Dictation does
 not work with an API key. `./uninstall.sh` removes it.
+
+SkyTux and its GNOME extension come with the app. If you already use SkyTux, both share the extension and the list of
+applications you allowed. The assistant tells you if another version of the extension is installed.
 
 20 languages can be spoken. Replies are read out in all of them but Japanese; the assistant shows the licence of each
 voice. Those for Turkish, Hindi, Indonesian and Korean are not for commercial use.
 
 ## Settings
 
-They are in the window. The file is `~/.config/skytux-voice/config.json`; `effort` (`low`) can only be changed there.
+They are in the window. The file is `~/.config/skytux-voice/config.json`. Two can only be changed there: `effort` (`low`),
+and `skytux`, the folder of another SkyTux to use instead of the included one.
 
 ## Safety
 
@@ -55,6 +61,8 @@ They are in the window. The file is `~/.config/skytux-voice/config.json`; `effor
 
     ~/.local/share/skytux-voice/venv/bin/python -m unittest
 
+`./vendor-skytux.sh FOLDER [REVISION]` takes over a newer SkyTux from a git checkout.
+
 ## Licence
 
-GPL-3.0, like SkyTux and Piper.
+GPL-3.0-or-later, like SkyTux, which is included, and Piper, which the setup assistant downloads.

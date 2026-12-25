@@ -15,6 +15,19 @@ OURS = "skytux-voice@abdullahnil.github.io"
 SKYTUX = "skytux@yusuf-yonturk.github.io"
 CLAUDE_FILE = Path.home() / ".claude.json"
 SHELL = ("org.gnome.Shell", "/org/gnome/Shell")
+NEEDED = """
+import gi
+for name, version in (("Gdk", "3.0"), ("Gtk", "3.0"), ("Gst", "1.0"), ("GstVideo", "1.0")):
+    gi.require_version(name, version)
+from gi.repository import Gst, GstVideo, Gtk
+import skytux.desktop
+Gst.init(None)
+raise SystemExit(not all(map(Gst.ElementFactory.find, ("pipewiresrc", "appsink"))))
+"""
+PACKAGES = {
+    "dnf": "python3-gobject python3-pillow gtk3 gstreamer1-plugins-base pipewire-gstreamer",
+    "apt": "python3-gi python3-pil gir1.2-gtk-3.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-base gstreamer1.0-pipewire",
+}
 
 
 def _call(name, path, interface, method, arguments=None, timeout=3000):
@@ -64,21 +77,20 @@ def _claude_settings():
         return {}
 
 
-def is_skytux(folder):
-    return bool(folder) and (Path(folder).expanduser() / "skytux/__main__.py").is_file()
+def skytux_works(folder):
+    """Whether SkyTux starts with the packages of this system."""
+    try:
+        return subprocess.run(["/usr/bin/python3", "-P", "-B", "-c", NEEDED], env={**os.environ, "PYTHONPATH": str(folder)},
+                              capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
 
 
-def find_skytux(folder=""):
-    """The folder of SkyTux: the chosen one, or the one Claude Code already uses. None if there is none."""
-    if is_skytux(folder):
-        return str(Path(folder).expanduser())
-    settings = _claude_settings()
-    servers = [settings.get("mcpServers") or {}]
-    servers += [project.get("mcpServers") or {} for project in (settings.get("projects") or {}).values()]
-    for each in servers:
-        found = ((each.get("skytux") or {}).get("env") or {}).get("PYTHONPATH", "")
-        if is_skytux(found):
-            return found
+def install_packages_command():
+    """What installs SkyTux's packages here, or None on a system that is not known."""
+    for tool, packages in PACKAGES.items():
+        if shutil.which(tool):
+            return ["sudo", tool, "install", *packages.split()]
     return None
 
 
@@ -130,6 +142,12 @@ def extension_state(uuid):
 
 def extension_folder(uuid):
     return Path(GLib.get_user_data_dir()) / "gnome-shell/extensions" / uuid
+
+
+def extension_differs(uuid, source):
+    """Whether the installed files are not those in source."""
+    return any(not (extension_folder(uuid) / file.name).is_file()
+               or (extension_folder(uuid) / file.name).read_bytes() != file.read_bytes() for file in Path(source).iterdir())
 
 
 def install_extension(uuid, source):

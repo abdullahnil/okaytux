@@ -1,0 +1,355 @@
+diff --git a/gnome-extension/extension.js b/gnome-extension/extension.js
+index a1d0789..94073b1 100644
+--- a/gnome-extension/extension.js
++++ b/gnome-extension/extension.js
+@@ -1,5 +1,6 @@
+ import Clutter from 'gi://Clutter';
+ import Gio from 'gi://Gio';
++import Graphene from 'gi://Graphene';
+ import Meta from 'gi://Meta';
+ import St from 'gi://St';
+ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+@@ -51,6 +52,18 @@ function describe(actor, workspace, titled) {
+     };
+ }
+ 
++// Whether an actor is of a class that is made to hold others and paints nothing of its own.
++function isContainer(actor) {
++    let kind = actor.constructor;
++    // Classes of other extensions, written in JavaScript, on top of such a class.
++    while (/^class\b/.test(Function.prototype.toString.call(kind))) {
++        if (['vfunc_paint', 'vfunc_paint_node'].some(name => Object.hasOwn(kind.prototype, name)))
++            return false;
++        kind = Object.getPrototypeOf(kind);
++    }
++    return [Clutter.Actor, St.Widget, St.Bin, St.BoxLayout].includes(kind);
++}
++
+ // Whether an actor only holds others. Anything not known to be invisible counts as drawn.
+ function drawsNothing(actor) {
+     if (actor.content || actor.background_color?.alpha)
+@@ -62,21 +75,44 @@ function drawsNothing(actor) {
+             || [St.Side.TOP, St.Side.RIGHT, St.Side.BOTTOM, St.Side.LEFT].some(side => node.get_border_width(side)))
+             return false;
+     }
+-    return actor.get_n_children() > 0 || [Clutter.Actor, St.Widget, St.Bin, St.BoxLayout].includes(actor.constructor);
++    return actor.get_n_children() > 0 || isContainer(actor);
++}
++
++// The part of the screen, [left, top, right, bottom], that an actor and what it holds cannot leave.
++function clipped(actor, area) {
++    let box;
++    if (actor.has_clip)
++        box = actor.get_clip();
++    else if (actor.clip_to_allocation)
++        box = [0, 0, actor.width, actor.height];
++    else
++        return area;
++    const [x, y, width, height] = box;
++    const corners = [[x, y], [x + width, y], [x, y + height], [x + width, y + height]]
++        .map(([cx, cy]) => actor.apply_transform_to_point(new Graphene.Point3D({x: cx, y: cy, z: 0})));
++    const xs = corners.map(point => point.x), ys = corners.map(point => point.y);
++    return [
++        Math.max(area[0], Math.min(...xs)), Math.max(area[1], Math.min(...ys)),
++        Math.min(area[2], Math.max(...xs)), Math.min(area[3], Math.max(...ys)),
++    ];
+ }
+ 
+ // The panel, notifications and docks are drawn by the shell and are not windows.
+-function* shellParts(actor) {
++function* shellParts(actor, area = [-Infinity, -Infinity, Infinity, Infinity]) {
+     if (!actor.mapped || !actor.get_paint_opacity())
+         return;
++    area = clipped(actor, area);
+     if (drawsNothing(actor)) {
+         for (const child of actor.get_children())
+-            yield* shellParts(child);
++            yield* shellParts(child, area);
+         return;
+     }
+     const {origin, size} = actor.get_transformed_extents();
+-    if (size.width && size.height)
+-        yield {id: shellId(actor), frame: [origin.x, origin.y, size.width, size.height]};
++    const left = Math.max(origin.x, area[0]), top = Math.max(origin.y, area[1]);
++    const width = Math.min(origin.x + size.width, area[2]) - left;
++    const height = Math.min(origin.y + size.height, area[3]) - top;
++    if (width > 0 && height > 0)
++        yield {id: shellId(actor), frame: [left, top, width, height]};
+ }
+ 
+ // The window that gets the keys, or null while a dialog of the shell inside that window gets them.
+@@ -111,17 +147,17 @@ function look() {
+         for (const part of shellParts(actor))
+             windows.push({...part, app: 'gnome-shell', title: '', pid, shown: true, popup: false, parent: null, opacity: 1});
+     };
++    // What extensions draw behind the windows, such as a blurred wallpaper, comes first.
++    const layers = Main.layoutManager.uiGroup.get_children();
++    const behind = layers.indexOf(global.window_group);
++    layers.slice(0, behind).forEach(addShellParts);
+     const titled = isShared();
+     for (const actor of actors) {
+         windows.push(describe(actor, workspace, titled));
+         // GNOME puts "is not responding" inside the window it is about.
+         actor.get_children().filter(child => child instanceof St.Widget).forEach(addShellParts);
+     }
+-    const skip = new Set([global.window_group, global.top_window_group]);
+-    for (const child of Main.layoutManager.uiGroup.get_children()) {
+-        if (!skip.has(child))
+-            addShellParts(child);
+-    }
++    layers.slice(behind + 1).filter(layer => layer !== global.top_window_group).forEach(addShellParts);
+ 
+     // The names are those of the KWin effects with the same result.
+     const effects = [];
+diff --git a/skytux/__main__.py b/skytux/__main__.py
+index 998f80c..f939e2e 100644
+--- a/skytux/__main__.py
++++ b/skytux/__main__.py
+@@ -2,20 +2,20 @@ import sys
+ 
+ from . import consent, hyprland
+ from .mcp import Server
+-from .policy import Policy, read_gnome_shortcuts, read_shortcuts
++from .policy import Policy, hosts, read_gnome_shortcuts, read_shortcuts
+ 
+ 
+ def main():
+     apps = sys.argv[1:]
+     if any(app.startswith("-") for app in apps):
+-        print("Usage: skytux [APP...]\nAPP is allowed from the start, '*' allows all; the user is asked about others.",
++        print("Usage: skytux [APP...]\nAPP is allowed from the start, '*' allows all ordinary ones; the user is asked about others.",
+               file=sys.stderr)
+         return 2
+     sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+     from .desktop import Desktop
+ 
+     shortcuts = read_shortcuts() | read_gnome_shortcuts() | hyprland.read_shortcuts()
+-    policy = Policy(consent.load().union(apps), shortcuts)
++    policy = Policy(consent.load().union(apps), shortcuts, hosts())
+     Server(Desktop, policy, sys.stdin, sys.stdout).run()
+     return 0
+ 
+diff --git a/skytux/consent.py b/skytux/consent.py
+index ff82c11..43b000f 100644
+--- a/skytux/consent.py
++++ b/skytux/consent.py
+@@ -20,15 +20,16 @@ _ENGLISH = {
+     "risky": "Careful: {app} can run commands or change the system. What the assistant sees goes to its provider, "
+              "and text on the screen may mislead it into doing damage. If the assistant itself runs in {app}, it "
+              "could answer its own permission prompts.",
+-    "all": "\"All applications\" also covers terminals and system settings, and you are not asked again. Password "
+-           "managers stay off limits as far as they are recognized. Moving the mouse interrupts what the assistant is "
+-           "doing.",
++    "all": "\"All ordinary applications\" leaves out terminals, code editors, file managers and system settings. Each "
++           "of those still asks.",
++    "always": "Password managers stay off limits as far as they are recognized. Moving the mouse interrupts what the "
++              "assistant is doing.",
+     "look": "It wants to look at the window: {title}",
+     "steps": "It wants to do these {count} steps in: {title}",
+     "deny": "Deny",
+     "now": "This time",
+     "app": "Always",
+-    "every": "All applications",
++    "every": "All ordinary applications",
+ }
+ _TURKISH = {
+     "title": "SkyTux izni",
+@@ -38,15 +39,16 @@ _TURKISH = {
+     "risky": "Dikkat: {app} komut çalıştırabilir ya da sistemi değiştirebilir. Asistanın gördükleri sağlayıcısına "
+              "gider ve ekrandaki yazılar onu yanıltıp zarar verdirebilir. Asistanın kendisi {app} içinde "
+              "çalışıyorsa kendi izin sorularını da yanıtlayabilir.",
+-    "all": "\"Bütün uygulamalar\" terminalleri ve sistem ayarlarını da kapsar, bir daha sorulmaz. Parola "
+-           "yöneticileri tanınabildikleri ölçüde yasak kalır. Fareyi oynatmak asistanın o an yaptığı işi "
+-           "yarıda keser.",
++    "all": "\"Bütün sıradan uygulamalar\" terminalleri, kod düzenleyicilerini, dosya yöneticilerini ve sistem "
++           "ayarlarını kapsamaz. Onların her biri yine sorulur.",
++    "always": "Parola yöneticileri tanınabildikleri ölçüde yasak kalır. Fareyi oynatmak asistanın o an yaptığı işi "
++              "yarıda keser.",
+     "look": "Şu pencereye bakmak istiyor: {title}",
+     "steps": "Şu pencerede {count} adım yapmak istiyor: {title}",
+     "deny": "Reddet",
+     "now": "Bu sefer",
+     "app": "Her zaman",
+-    "every": "Bütün uygulamalar",
++    "every": "Bütün sıradan uygulamalar",
+ }
+ 
+ 
+@@ -80,7 +82,7 @@ def _plain(text, limit):
+ def ask(job, window, tier, steps=None, raise_window=lambda: None):
+     """Show the risks and return the user's choice: "now", "app", "all", or None for a refusal.
+ 
+-    No answer within 60 seconds is a refusal.
++    No answer within 60 seconds is a refusal. A risky application is not offered "all", which would not cover it.
+     """
+     import gi
+ 
+@@ -99,8 +101,8 @@ def ask(job, window, tier, steps=None, raise_window=lambda: None):
+     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+         dialog.set_resizable(False)  # Hyprland makes room for other windows by squeezing the ones the user has open
+     choices = {1: "now", 2: "app", 3: "all"}
+-    buttons = [dialog.add_button(words[name], response)
+-               for response, name in ((Gtk.ResponseType.REJECT, "deny"), (1, "now"), (2, "app"), (3, "every"))]
++    offers = [(Gtk.ResponseType.REJECT, "deny"), (1, "now"), (2, "app"), (3, "every")]
++    buttons = [dialog.add_button(words[name], response) for response, name in offers[:3 if tier == "risky" else 4]]
+     # The user may be typing or clicking when this appears; that must not become an answer.
+     for button in buttons:
+         button.set_can_focus(False)
+@@ -115,7 +117,7 @@ def ask(job, window, tier, steps=None, raise_window=lambda: None):
+     question = Gtk.Label(wrap=True, max_width_chars=60, xalign=0)
+     question.set_markup(f"<b>{GLib.markup_escape_text(words['question'].format(app=app))}</b>")
+     box.add(question)
+-    for line in (words[tier].format(app=app), words["all"], action):
++    for line in (words[tier].format(app=app), *([words["all"]] if tier != "risky" else []), words["always"], action):
+         box.add(Gtk.Label(label=line, wrap=True, max_width_chars=60, xalign=0))
+     if steps is not None:
+         text = Gtk.TextView(editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR)
+diff --git a/skytux/desktop.py b/skytux/desktop.py
+index 0e0027e..a534376 100644
+--- a/skytux/desktop.py
++++ b/skytux/desktop.py
+@@ -165,6 +165,9 @@ class Desktop:
+                 shift = self._gdk().KEY_Shift_L
+                 self._portal.key(shift, 1, job)
+                 self._portal.key(shift, 0, None)
++                # Without another mouse, a click is lost too until this one has moved.
++                self._portal.move_by((1, 0), job)
++                self._portal.move_by((-1, 0), job)
+                 job.sleep(0.1)
+             self._screens = screens
+ 
+diff --git a/skytux/pilot.py b/skytux/pilot.py
+index 66d889e..8ccb5d8 100644
+--- a/skytux/pilot.py
++++ b/skytux/pilot.py
+@@ -10,7 +10,7 @@ from contextlib import contextmanager, nullcontext
+ 
+ from . import consent
+ from .model import Job, Stop, Taken
+-from .policy import EVERYTHING, is_browser, is_portal, is_shell, tier
++from .policy import EVERYTHING, is_browser, is_portal, is_shell
+ from .view import is_turning, render, same_sample, stability_sample, top_strip
+ 
+ # Effects that draw windows away from where KWin says they are. The first group follows the user's own action.
+@@ -82,8 +82,10 @@ class Pilot:
+     @contextmanager
+     def _permission(self, job, window, steps=None):
+         policy, app = self.policy, window.app
+-        kind = tier(app)
+-        if kind == "never" or window.pid <= 0:
++        kind = policy.tier(window)
++        if window.pid in policy.hosts:
++            raise Stop("You run in this application yourself, so it is off limits.")
++        if kind == "never":
+             raise Stop("This application is off limits.")
+         once = False
+         if not policy.allows(window):
+@@ -165,7 +167,7 @@ class Pilot:
+             if window.popup or is_shell(window):
+                 continue
+             allowed = self.policy.allows(window)
+-            permission = "granted" if allowed else "never" if tier(window.app) == "never" else "ask"
++            permission = "granted" if allowed else "never" if self.policy.tier(window) == "never" else "ask"
+             row = {"id": window.id, "app": window.app, "permission": permission, "shown": window.shown}
+             if allowed and window.title:
+                 row["title"] = window.title
+@@ -185,8 +187,8 @@ class Pilot:
+             job.sleep(0.1)
+             scene = self._look(job)
+             windows = [w for w in scene.windows if not w.popup and w.parent is None and not is_shell(w)]
+-            prompt = prompt or any(w.shown and w.id not in before and tier(w.app) == "never" for w in windows)
+-            windows = [w for w in windows if tier(w.app) != "never"]
++            prompt = prompt or any(w.shown and w.id not in before and self.policy.tier(w) == "never" for w in windows)
++            windows = [w for w in windows if self.policy.tier(w) != "never"]
+             new = [w for w in windows if w.shown and w.id not in before]
+             own = [w for w in windows if names & _name_parts(w.app)]
+             found = next((w for w in reversed(new) if w in own), None)
+diff --git a/skytux/policy.py b/skytux/policy.py
+index 0a16555..78ef192 100644
+--- a/skytux/policy.py
++++ b/skytux/policy.py
+@@ -18,10 +18,12 @@ _RISKY = frozenset("""
+     kgx st cosmicterm warp tabby krunner code codium vscodium cursor windsurf zed
+     antigravity kiro trae dolphin konqueror krusader kate kdevelop geany qtcreator builder emacs
+     guake tilda sakura hyper rio contour terminology termite
++    vscode t3code nautilus nemo caja thunar pcmanfm
++    settings tweaks dconf extensions extensionmanager discover synaptic gparted diskutility
+ """.split())
+ _RISKY_PREFIXES = ("xterm", "rxvt", "urxvt", "kcmshell", "systemsettings", "jetbrains")
+ 
+-EVERYTHING = "*"  # stands for every application that is not off limits
++EVERYTHING = "*"  # stands for every application that is neither risky nor off limits
+ 
+ _BROWSERS = frozenset("""
+     brave-browser brave-origin com.brave.browser google-chrome com.google.chrome chromium chromium-browser
+@@ -72,13 +74,26 @@ def tier(app):
+     if (not parts or name in ("skytux", "kwin_wayland") or "gnome-shell" in name or "gnome.shell" in name or is_portal(app) or {"proton", "pass"} <= set(parts)
+             or any(part in _NEVER or part.startswith(_NEVER_PREFIXES) or part.endswith("askpass") for part in parts)):
+         return "never"
+-    if ("cosmic-term" in name or "gnome.console" in name
++    if ("cosmic-term" in name or "gnome.console" in name or "gnome.software" in name
+             or any(part in _RISKY or part.startswith(_RISKY_PREFIXES) or "terminal" in part or part.endswith("term")
+                    for part in parts)):
+         return "risky"
+     return "plain"
+ 
+ 
++def hosts():
++    """The processes this one descends from. One of them may own the window in which the assistant itself runs."""
++    found, pid = set(), os.getppid()
++    while pid > 1 and pid not in found:
++        found.add(pid)
++        try:
++            stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
++        except OSError:
++            break
++        pid = int(stat.rpartition(")")[2].split()[1])
++    return found
++
++
+ def chord(parts):
+     normalized = tuple(_ALIASES.get(part.casefold(), part.casefold()) for part in parts)
+     return frozenset(normalized[:-1]), normalized[-1]
+@@ -152,22 +167,26 @@ def _integer(value, low, high=None):
+ 
+ 
+ class Policy:
+-    def __init__(self, allowed_apps, taken_shortcuts):
++    def __init__(self, allowed_apps, taken_shortcuts, hosts=()):
+         self.allowed_apps = {app.casefold() for app in allowed_apps}
+         self.taken_shortcuts = taken_shortcuts
++        self.hosts = frozenset(hosts)  # processes whose windows show the assistant itself
+         self.refused = {}  # application: until when it is not asked about again
+         self.current = None  # the window the user allowed for the running call only
+ 
++    def tier(self, window):
++        """Like tier(), but also keeps the assistant out of the window in which it asks for permissions itself."""
++        return "never" if window.pid <= 0 or window.pid in self.hosts else tier(window.app)
++
+     def allows(self, window):
+-        if window is None or window.pid <= 0:
+-            return False
+-        if tier(window.app) == "never":
++        kind = "never" if window is None else self.tier(window)
++        if kind == "never":
+             return False
+-        return (self.current == (window.id, window.pid, window.app) or EVERYTHING in self.allowed_apps
+-                or window.app.casefold() in self.allowed_apps)
++        return (self.current == (window.id, window.pid, window.app) or window.app.casefold() in self.allowed_apps
++                or (kind == "plain" and EVERYTHING in self.allowed_apps))
+ 
+     def belongs(self, window, target, scene):
+-        if window is None or window.pid != target.pid or not self.allows(target) or tier(window.app) == "never":
++        if window is None or window.pid != target.pid or not self.allows(target) or self.tier(window) == "never":
+             return False
+         if window.id == target.id or window.popup:
+             return True
+@@ -176,7 +195,7 @@ class Policy:
+         seen = {window.id}
+         while window.parent not in seen:
+             parent = scene.window(window.parent)
+-            if parent is None or parent.pid != target.pid or tier(parent.app) == "never":
++            if parent is None or parent.pid != target.pid or self.tier(parent) == "never":
+                 return False
+             if parent.id == target.id:
+                 return True

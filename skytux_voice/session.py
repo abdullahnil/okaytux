@@ -14,7 +14,7 @@ import threading
 import time
 from pathlib import Path
 
-from .config import DATA
+from .config import DATA, skytux
 
 FOLDER = DATA / "session"
 COLUMNS, ROWS = 160, 50
@@ -47,9 +47,8 @@ def find_claude():
 
 def command(settings, hooks, resume=None):
     hook = shlex.join([sys.executable, "-I", str(Path(__file__).with_name("hook.py")), hooks])
-    server = {"command": "/usr/bin/python3", "args": ["-P", "-B", "-m", "skytux"]}
-    if settings["skytux"]:
-        server["env"] = {"PYTHONPATH": str(Path(settings["skytux"]).expanduser())}
+    server = {"command": "/usr/bin/python3", "args": ["-P", "-B", "-m", "skytux"],
+              "env": {"PYTHONPATH": str(skytux(settings))}}
     own = {
         "voice": {"enabled": True, "mode": "tap"},
         "language": settings["language"],

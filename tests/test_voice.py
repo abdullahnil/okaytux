@@ -58,6 +58,15 @@ class SessionTest(unittest.TestCase):
         self.assertIn("--no-chrome", arguments)
         self.assertEqual(list(json.loads(value("--mcp-config"))["mcpServers"]), ["skytux"])
 
+    def test_starts_the_included_skytux_unless_another_is_chosen(self):
+        def folder(**settings):
+            arguments = self.arguments(**settings)
+            return json.loads(arguments[arguments.index("--mcp-config") + 1])["mcpServers"]["skytux"]["env"]["PYTHONPATH"]
+
+        self.assertEqual(folder(), str(config.INCLUDED))
+        self.assertTrue((config.INCLUDED / "skytux/__main__.py").is_file())
+        self.assertEqual(folder(skytux="/src/skytux"), "/src/skytux")
+
     def test_reads_the_prompt(self):
         self.assertEqual(session.prompt(["❯ eski", RULE, "❯ dur█", RULE, "  mode"]), "dur")
         self.assertEqual(session.prompt([RULE, "❯ uzun bir", "  cümle", RULE]), "uzun bir cümle")

@@ -20,8 +20,8 @@ SAFETY = (
 def complete(settings):
     """Whether the assistant can start: everything the setup does has been done."""
     voice = VOICES.get(settings["language"]) if settings["speak"] else None
-    return bool(checks.claude() and checks.find_skytux(settings["skytux"]) and checks.trusted() and parts.ready(voice)
-                and checks.extension_state(checks.OURS) in ("active", "new"))
+    return bool(checks.claude() and checks.trusted() and parts.ready(voice)
+                and all(checks.extension_state(each) in ("active", "new") for each in (checks.OURS, checks.SKYTUX)))
 
 
 class CheckRow(Adw.ActionRow):
@@ -179,9 +179,9 @@ class Wizard(Adw.Bin):
         return page
 
     def _ready(self):
-        loaded = checks.extension_state(checks.OURS) == "active"
+        loaded = all(checks.extension_state(each) == "active" for each in (checks.OURS, checks.SKYTUX))
         text = (_("Click the microphone in the top bar and say:") if loaded else
-                _("Log out and in once, so that GNOME loads the button. Then click the microphone in the top bar and say:"))
+                _("Log out and in once, so that GNOME loads the extensions. Then click the microphone in the top bar and say:"))
         content = [Gtk.Image(icon_name="object-select-symbolic", pixel_size=72, css_classes=["success"]), examples()]
         if not loaded:
             leave = button(_("Log out…"), lambda: subprocess.Popen(["gnome-session-quit", "--logout"]), "pill")
@@ -240,9 +240,11 @@ class Wizard(Adw.Bin):
             self._timer = 0
 
     def _check_needs(self):
-        skytux = checks.find_skytux(self.settings["skytux"])
+        skytux = config.skytux(self.settings)
         return {"desktop": checks.shell_version(), "sound": checks.has_sound(), "claude": checks.claude(),
-                "account": checks.signed_in(), "skytux": skytux, "extension": checks.extension_state(checks.SKYTUX)}
+                "account": checks.signed_in(), "skytux": checks.skytux_works(skytux),
+                "extension": checks.extension_state(checks.SKYTUX),
+                "differs": checks.extension_differs(checks.SKYTUX, skytux / "gnome-extension")}
 
     def _show_needs(self, page, found):
         rows = self._rows
@@ -262,43 +264,34 @@ class Wizard(Adw.Bin):
             rows["account"].show(False, _("Dictation needs a claude.ai account; an API key is not enough"),
                                  _("Sign in") if found["claude"] else None,
                                  lambda: checks.open_terminal(found["claude"], "auth", "login"))
-        folder = found["skytux"]
-        if folder:
-            if folder != self.settings["skytux"]:
-                self._save(skytux=folder)
-            rows["skytux"].show(True, folder)
+        if found["skytux"]:
+            rows["skytux"].show(True, self.settings["skytux"] or _("Included in this app"))
         else:
-            rows["skytux"].show(False, _("Not found. It is what lets Claude use your windows"), _("Choose folder"),
-                                self._choose_skytux)
+            command = checks.install_packages_command()
+            rows["skytux"].show(False, _("Packages are missing") + (f": {' '.join(command)}" if command else ""),
+                                _("Install") if command else None, lambda: checks.open_terminal(*command))
         state = found["extension"]
-        if state in ("active", "new"):
+        there = state in ("active", "new")
+        if there and found["differs"]:
+            rows["extension"].show(True, _("Another version than the included one is installed"), _("Replace"),
+                                   lambda: self._install_skytux_extension("differs"))
+        elif there:
             rows["extension"].show(True, _("Installed"))
         else:
-            rows["extension"].show(False, _("Not installed"), _("Switch on") if folder else None,
-                                   lambda: self._install_skytux_extension(folder, state))
-        page.forward.set_sensitive(all((version and version >= 50, found["sound"], found["claude"], found["account"],
-                                        folder, state in ("active", "new"))))
+            rows["extension"].show(False, _("Not installed") if state == "missing" else _("Switched off"), _("Switch on"),
+                                   lambda: self._install_skytux_extension(state))
+        page.forward.set_sensitive(bool(version and version >= 50 and found["sound"] and found["claude"]
+                                        and found["account"] and found["skytux"] and there))
 
     def _open(self, address):
         Gtk.UriLauncher(uri=address).launch(self._window, None, None)
 
-    def _choose_skytux(self):
-        def chosen(dialog, result):
-            try:
-                folder = dialog.select_folder_finish(result).get_path()
-            except GLib.Error:
-                return
-            if checks.is_skytux(folder):
-                self._save(skytux=folder)
-            else:
-                self._window.toast(_("This is not the folder of SkyTux"))
-
-        Gtk.FileDialog(title=_("Folder of SkyTux")).select_folder(self._window, None, chosen)
-
-    def _install_skytux_extension(self, folder, state):
-        if state == "missing":
-            checks.install_extension(checks.SKYTUX, f"{folder}/gnome-extension")
+    def _install_skytux_extension(self, state):
+        if state in ("missing", "differs"):
+            checks.install_extension(checks.SKYTUX, config.skytux(self.settings) / "gnome-extension")
         checks.enable_extension(checks.SKYTUX)
+        if state == "differs":
+            self._window.toast(_("GNOME loads it when you log in the next time"))
 
     def _install(self):
         self._problem.set_visible(False)

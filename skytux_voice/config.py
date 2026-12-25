@@ -7,6 +7,7 @@ from .voices import LANGUAGES
 
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "skytux-voice"
 FILE = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "skytux-voice/config.json"
+INCLUDED = Path(__file__).resolve().parent.parent / "vendor/skytux"
 
 DEFAULTS = {
     "language": "",  # such as tr; empty means the language of the desktop
@@ -16,7 +17,7 @@ DEFAULTS = {
     "microphone": "",  # the name of a PipeWire source; empty means the default one
     "pause": 1.0,  # seconds of silence that end a sentence
     "idle_minutes": 5,  # listening ends after so long without speech
-    "skytux": "",  # the folder of SkyTux, when it is not installed as a package
+    "skytux": "",  # the folder of another SkyTux, to use instead of the included one
 }
 
 
@@ -42,3 +43,8 @@ def save(changes, file=FILE):
     part.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n", "utf-8")
     part.replace(file)
     return settings
+
+
+def skytux(settings):
+    """The folder SkyTux is started from."""
+    return Path(settings["skytux"]).expanduser() if settings["skytux"] else INCLUDED

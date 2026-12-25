@@ -1,0 +1,24 @@
+import sys
+
+from . import consent, hyprland
+from .mcp import Server
+from .policy import Policy, hosts, read_gnome_shortcuts, read_shortcuts
+
+
+def main():
+    apps = sys.argv[1:]
+    if any(app.startswith("-") for app in apps):
+        print("Usage: skytux [APP...]\nAPP is allowed from the start, '*' allows all ordinary ones; the user is asked about others.",
+              file=sys.stderr)
+        return 2
+    sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+    from .desktop import Desktop
+
+    shortcuts = read_shortcuts() | read_gnome_shortcuts() | hyprland.read_shortcuts()
+    policy = Policy(consent.load().union(apps), shortcuts, hosts())
+    Server(Desktop, policy, sys.stdin, sys.stdout).run()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -10,7 +10,7 @@ from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 from .text import _
 from .voices import VOICES
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 PANEL = ("org.gnome.Shell", "/io/github/abdullahnil/SkyTuxVoice", "io.github.abdullahnil.SkyTuxVoice")
 
 STATES = {
@@ -228,9 +228,12 @@ class Window(Adw.ApplicationWindow):
         self._toasts.set_child(view)
 
     def _about(self):
-        Adw.AboutDialog(application_name="SkyTux Voice", application_icon=APP, version=VERSION,
-                        developer_name="abdullahnil", comments=_("Talk with Claude Code about your desktop"),
-                        license_type=Gtk.License.GPL_3_0).present(self)
+        about = Adw.AboutDialog(application_name="SkyTux Voice", application_icon=APP, version=VERSION,
+                                developer_name="abdullahnil", comments=_("Talk with Claude Code about your desktop"),
+                                license_type=Gtk.License.GPL_3_0)
+        # The app stands on SkyTux, so its author is named here, and that this copy is not the original.
+        about.add_credit_section(_("SkyTux, included with changes"), ["Yusuf Yontürk https://github.com/Yusuf-Yonturk/skytux"])
+        about.present(self)
 
 
 def main(setup=False):
